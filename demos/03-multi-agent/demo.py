@@ -16,11 +16,11 @@ SERVER_URL = "http://localhost:8003"
 def print_banner():
     """Print welcome banner"""
     print("\n" + "="*70)
-    print("🎯  CUSTOMER SUPPORT AGENT DEMO")
+    print("💰  FINANCIAL CRIME DETECTION AGENT DEMO")
     print("="*70)
-    print("\nThis demo showcases multi-agent support combining:")
-    print("  📚 Knowledge Graph (FalkorDB) - Systems, problems, solutions")
-    print("  🧠 Memory Graph (Neo4j) - Session history, troubleshooting steps")
+    print("\nThis demo showcases dual graph architecture:")
+    print("  📚 Knowledge Graph (FalkorDB) - Financial world structure")
+    print("  🧠 Memory Graph (Graphiti) - Investigation reasoning path")
     print("\n" + "="*70)
 
 
@@ -48,7 +48,7 @@ def send_message(messages: List[Dict], user_id: str = "demo_user") -> Dict:
         response = httpx.post(
             f"{SERVER_URL}/query",
             json={"messages": messages, "user_id": user_id},
-            timeout=60.0
+            timeout=180.0
         )
         response.raise_for_status()
         return response.json()

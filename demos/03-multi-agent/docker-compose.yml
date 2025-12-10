@@ -5,8 +5,8 @@ services:
     image: falkordb/falkordb:latest
     container_name: demo03-falkordb
     ports:
-      - "6380:6379"
-      - "3000:3000"
+      - "7381:6379"  # FalkorDB (avoiding 6379, 6380, 6381)
+      - "7302:3000"   # Browser UI
     volumes:
       - falkordb-data:/data
     restart: unless-stopped

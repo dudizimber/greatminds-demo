@@ -1,86 +1,113 @@
-# Demo 03: Multi-Agent Customer Support
+# Demo 03: Financial Crime Detection with Dual Graph Architecture
 
 ## 🎯 Overview
 
-This demo demonstrates the **agents-as-tools pattern** by combining both graph systems from Demos 01 and 02 with a true multi-agent architecture:
+This demo demonstrates **intelligent money laundering detection** using a dual graph architecture:
 
-- **Memory Agent**: Manages session tracking and conversation history (Graphiti + FalkorDB)
-- **Knowledge Agent**: Queries domain knowledge for solutions (FalkorDB + Cypher)
-- **Orchestrator Agent**: Coordinates between specialized agents to provide intelligent support
+- **Memory Agent**: Tracks investigation reasoning and history (Graphiti + FalkorDB) - **DYNAMIC MEMORY GRAPH**
+- **Knowledge Agent**: Queries financial world structure (FalkorDB + Cypher) - **STATIC KNOWLEDGE GRAPH**
+- **Orchestrator Agent**: Coordinates investigation workflow between specialized agents
 
-**Both graphs use FalkorDB:**
-- Knowledge Graph: Direct FalkorDB + Cypher (port 6380)
-- Memory Graph: Graphiti + FalkorDB backend (port 6380)
+**Dual Graph Architecture:**
+- **Knowledge Graph** (Static): Financial world structure - companies, people, accounts, transactions, compliance rules
+- **Memory Graph** (Dynamic): Investigation path - what was checked, what was found, reasoning steps
 
-**Use Case:** Technical support system where specialized agents collaborate - one maintains conversation context while the other provides technical expertise.
+**Use Case:** Financial crime detection system that correlates structured financial relations with evolving investigations. The system detects suspicious money flows, compares to known patterns, tracks what has been investigated, avoids repeating analysis, and explains decisions clearly.
+
+**Key Innovation:** Separates "the world" from "reasoning about the world" - knowledge graph stores facts, memory graph stores the investigation trail.
 
 ---
 
-## 🏗️ Multi-Agent Architecture
+## 🏗️ Dual Graph Architecture
 
 ```
-┌─────────────────────────────────────────────────┐
-│         Orchestrator Agent                      │
-│   (Coordinates between specialized agents)      │
-└───────────────┬─────────────────┬───────────────┘
-                │                 │
-                ▼                 ▼
-    ┌───────────────────┐   ┌───────────────────┐
-    │  Memory Agent     │   │  Knowledge Agent  │
-    │  (as tool)        │   │  (as tool)        │
-    └─────────┬─────────┘   └─────────┬─────────┘
-              │                       │
-              ▼                       ▼
-    Graphiti + FalkorDB         FalkorDB
-    (5 async tools)             (4 sync tools)
+┌───────────────────────────────────────────────────────┐
+│            Orchestrator Agent                         │
+│    (Coordinates investigation workflow)               │
+└────────────────┬──────────────────┬───────────────────┘
+                 │                  │
+                 ▼                  ▼
+    ┌─────────────────────┐   ┌──────────────────────┐
+    │  Memory Agent       │   │  Knowledge Agent     │
+    │  (Investigation)    │   │  (Financial World)   │
+    └──────────┬──────────┘   └──────────┬───────────┘
+               │                         │
+               ▼                         ▼
+    ┌─────────────────────┐   ┌──────────────────────┐
+    │  MEMORY GRAPH       │   │  KNOWLEDGE GRAPH     │
+    │  (Graphiti)         │   │  (FalkorDB + Cypher) │
+    │                     │   │                      │
+    │  • Investigation    │   │  • Company           │
+    │  • Finding          │   │  • Person            │
+    │  • Analysis Step    │   │  • BankAccount       │
+    │  • Evidence         │   │  • Transaction       │
+    │  • Hypothesis       │   │  • Country           │
+    │                     │   │  • Rule              │
+    └─────────────────────┘   └──────────────────────┘
+         DYNAMIC PATH              STATIC WORLD
 ```
 
-**Agents-as-Tools Pattern:**
-- Memory Agent and Knowledge Agent are **used as tools** by the Orchestrator
-- Each agent has its own specialized instructions and tools
-- Orchestrator delegates tasks to appropriate specialist agents
-- Based on: [OpenAI Agents - agents_as_tools.py](https://github.com/openai/openai-agents-python/blob/main/examples/agent_patterns/agents_as_tools.py)
+**Dual Graph Separation:**
+- **Knowledge Graph** = Structure of financial world (who owns what, money flows, rule violations)
+- **Memory Graph** = Path taken through investigation (what we checked, what we found)
+- Real agents need **BOTH** - world facts AND reasoning history
 
 **Key Features:**
-- True multi-agent collaboration using agents-as-tools pattern
-- Clear separation of concerns (memory vs. knowledge)
-- Session tracking with ContextVar (like Demo 01)
-- Two-step knowledge queries (like Demo 02)
+- Agents-as-tools pattern for clear delegation
+- Investigation tracking prevents redundant analysis
+- World queries remain separate from case history
+- Explanations reference both structure and reasoning path
 - Tool logging with 🔧 markers
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Start FalkorDB
+### Quick Start with Script
+
+```bash
+cd demos/03-multi-agent
+./start.sh
+```
+
+The script will:
+- Check for `.env` file and API key
+- Start FalkorDB (port 6382 for DB, 7302 for browser)
+- Install dependencies
+- Start the server
+- Launch interactive demo
+
+### Manual Start
+
+If you prefer to start components manually:
 
 ```bash
 cd demos/03-multi-agent
 docker-compose up -d
 ```
 
-This starts FalkorDB on port 6380 (different from Demos 01/02 to avoid conflicts).
+This starts FalkorDB on port 6382 (avoiding conflicts with other demos).
 
-### 2. Install Dependencies
+### 2. Install Dependencies (if manual start)
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Set OpenAI API Key
+### 3. Set OpenAI API Key (if manual start)
 
 ```bash
 cp .env.example .env
 # Edit .env and add your OPENAI_API_KEY
 ```
 
-### 4. Start the Server
+### 4. Start the Server (if manual start)
 
 ```bash
 python server.py
 ```
 
-Server will start on `http://localhost:8002`
+Server will start on `http://localhost:8003`
 
 ### 5. Run Interactive CLI
 
@@ -90,15 +117,35 @@ python demo.py
 ```
 
 Try:
-- "I can't log in to my account"
-- "The payment gateway is down"
-- "What issues have I reported before?" (after reporting some)
+- "Start an investigation for case CASE-2024-001"
+- "Search for suspicious transaction patterns"
+- "Trace the money flow from transaction TXN-2024-001"
+- "What have we found so far in this investigation?"
 
 ### 6. Or Run Automated Test
 
 ```bash
 python test_scenario.py
 ```
+
+---
+
+## 🔧 Configuration
+
+### Ports
+- **FalkorDB**: 6382 (Redis protocol)
+- **FalkorDB Browser**: 7302 (Web UI)
+- **API Server**: 8003
+
+These ports are chosen to avoid conflicts with other demos.
+
+### Environment Variables
+Edit `.env` to configure:
+- `OPENAI_API_KEY` - Your OpenAI API key (required)
+- `MODEL_NAME` - Model to use (default: gpt-4o)
+- `FALKORDB_HOST` - FalkorDB host (default: localhost)
+- `FALKORDB_PORT` - FalkorDB port (default: 6382)
+- `PORT` - Server port (default: 8003)
 
 This verifies both graphs are being used correctly.
 

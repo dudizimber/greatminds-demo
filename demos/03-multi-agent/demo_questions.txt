@@ -1,0 +1,19 @@
+# Financial Crime Detection Demo Questions
+# These questions demonstrate the dual graph architecture (Knowledge + Memory)
+
+# 1. START INVESTIGATION (Memory Graph)
+Start an investigation for case CASE-2024-002 and search for suspicious patterns
+
+# 2. QUERY WORLD + RECORD (Both Graphs)
+Trace the money flow from transaction TXN-2024-001 and record your findings
+
+# 3. CHECK HISTORY (Memory Graph)
+What have we found so far in this investigation?
+
+# 4. AVOID REDUNDANT WORK (Memory Graph)
+Analyze transaction TXN-2024-001 again
+(Agent should recognize it already checked this)
+
+# 5. EXPLAIN WITH BOTH GRAPHS (Integration)
+Explain the layering pattern and how you investigated it
+(Should reference both: world facts from KG + investigation steps from Memory)

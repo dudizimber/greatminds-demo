@@ -6,7 +6,7 @@ services:
     image: falkordb/falkordb:latest
     container_name: identity-detection-kg-db
     ports:
-      - "6380:6379"  # Using 6380 to avoid conflict with demo-01
+      - "7380:6379"  # Using 6380 to avoid conflict with demo-01
       - "7301:3000"  # Using 7301 to avoid conflict with demo-01
     volumes:
       - falkordb-data:/data

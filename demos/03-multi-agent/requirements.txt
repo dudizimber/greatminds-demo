@@ -4,7 +4,7 @@ python-dotenv==1.0.1
 
 # Memory Graph with Graphiti
 graphiti-core==0.24.3
-falkordb==1.0.8
+falkordb>=1.2.2
 
 # Knowledge Graph
 pyyaml==6.0.2

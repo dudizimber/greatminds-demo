@@ -1,5 +1,5 @@
 # Knowledge Graph with FalkorDB
-falkordb==1.0.8
+falkordb>=1.2.2
 
 # Ontology loading
 pyyaml==6.0.2

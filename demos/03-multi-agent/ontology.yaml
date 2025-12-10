@@ -1,30 +1,80 @@
-# Customer Support Knowledge Graph Ontology
+# Financial Crime Detection Knowledge Graph Ontology
+# This ontology represents the STATIC FINANCIAL WORLD STRUCTURE
+# Investigation state is tracked separately in the memory graph
 
-# Node Types
+# KNOWLEDGE GRAPH NODE TYPES (Financial World Structure)
 node_types:
-  - name: System
-    description: "A software system or service that users interact with"
+  - name: Company
+    description: "A business entity that can own accounts and transact"
     properties:
       - name: name
         type: string
-      - name: description
+      - name: registration_number
         type: string
-      - name: status
+      - name: incorporation_date
         type: string
-        enum: [operational, degraded, down]
+      - name: business_type
+        type: string
+      - name: risk_score
+        type: float
 
-  - name: Component
-    description: "A specific component or feature of a system"
+  - name: Person
+    description: "An individual who can own companies or accounts"
     properties:
       - name: name
         type: string
-      - name: description
+      - name: id_number
         type: string
-      - name: version
+      - name: nationality
+        type: string
+      - name: date_of_birth
+        type: string
+      - name: pep_status
+        type: boolean
+
+  - name: BankAccount
+    description: "A bank account used for transactions"
+    properties:
+      - name: account_number
+        type: string
+      - name: bank_name
+        type: string
+      - name: account_type
+        type: string
+      - name: balance
+        type: float
+      - name: opened_date
         type: string
 
-  - name: Problem
-    description: "A known issue or error that can occur"
+  - name: Transaction
+    description: "A money transfer between accounts"
+    properties:
+      - name: transaction_id
+        type: string
+      - name: amount
+        type: float
+      - name: currency
+        type: string
+      - name: date
+        type: string
+      - name: description
+        type: string
+      - name: is_flagged
+        type: boolean
+
+  - name: Country
+    description: "A country with risk classification"
+    properties:
+      - name: name
+        type: string
+      - name: iso_code
+        type: string
+      - name: risk_level
+        type: string
+        enum: [low, medium, high, sanctioned]
+
+  - name: Rule
+    description: "A compliance rule or pattern that identifies suspicious activity"
     properties:
       - name: name
         type: string
@@ -33,310 +83,280 @@ node_types:
       - name: severity
         type: string
         enum: [critical, high, medium, low]
-      - name: symptoms
-        type: list
-      - name: common_causes
-        type: list
-
-  - name: Solution
-    description: "A fix or workaround for a problem"
-    properties:
-      - name: name
+      - name: pattern_type
         type: string
-      - name: steps
-        type: list
-      - name: estimated_time
-        type: string
-      - name: success_rate
+      - name: threshold
         type: string
 
-# Relationship Types
+# KNOWLEDGE GRAPH RELATIONSHIP TYPES (Financial World)
 relationship_types:
-  - name: HAS_COMPONENT
-    description: "System contains a component"
-    source: System
-    target: Component
+  - name: OWNS
+    description: "Person or company owns a company or account"
+    source: [Person, Company]
+    target: [Company, BankAccount]
 
-  - name: AFFECTS
-    description: "Problem affects a component"
-    source: Problem
-    target: Component
+  - name: TRANSFERRED_TO
+    description: "Transaction moved money to account"
+    source: Transaction
+    target: BankAccount
 
-  - name: FIXES
-    description: "Solution resolves a problem"
-    source: Solution
-    target: Problem
+  - name: TRANSFERRED_FROM
+    description: "Transaction originated from account"
+    source: Transaction
+    target: BankAccount
 
-  - name: REQUIRES
-    description: "Solution requires access to a component"
-    source: Solution
-    target: Component
+  - name: OPERATES_IN
+    description: "Entity operates in a country"
+    source: [Company, BankAccount]
+    target: Country
 
-  - name: RELATED_TO
-    description: "Problems that are related or have similar symptoms"
-    source: Problem
-    target: Problem
+  - name: VIOLATES
+    description: "Transaction pattern violates a compliance rule"
+    source: Transaction
+    target: Rule
 
-# Entities - Systems
+  - name: CONNECTED_TO
+    description: "Entities are connected through business relationships"
+    source: [Person, Company]
+    target: [Person, Company]
+
+# NOTE: Investigation tracking (steps, evidence, hypotheses) is stored
+# in the MEMORY GRAPH via Graphiti, not in this knowledge graph
+
+# FINANCIAL WORLD ENTITIES (Knowledge Graph)
 entities:
-  systems:
-    - name: Authentication
-      description: User login and authentication system
-      status: operational
+  # Countries with risk levels
+  countries:
+    - name: United States
+      iso_code: US
+      risk_level: low
 
-    - name: Payment
-      description: Payment processing and billing system
-      status: operational
+    - name: United Kingdom
+      iso_code: GB
+      risk_level: low
 
-    - name: Email
-      description: Email delivery and notification system
-      status: operational
+    - name: Cyprus
+      iso_code: CY
+      risk_level: medium
 
-    - name: Database
-      description: Main application database
-      status: operational
+    - name: Panama
+      iso_code: PA
+      risk_level: high
 
-  # Components
-  components:
-    # Authentication components
-    - name: LoginService
-      description: Handles user login requests
-      version: "2.1.0"
-      system: Authentication
+    - name: Iran
+      iso_code: IR
+      risk_level: sanctioned
 
-    - name: PasswordReset
-      description: Password reset functionality
-      version: "1.5.0"
-      system: Authentication
+  # People (beneficial owners)
+  people:
+    - name: David Cohen
+      id_number: IL-9234567
+      nationality: Israeli
+      date_of_birth: "1975-03-15"
+      pep_status: false
 
-    - name: TwoFactorAuth
-      description: Two-factor authentication
-      version: "1.8.0"
-      system: Authentication
+    - name: Maria Petrova
+      id_number: CY-4456789
+      nationality: Cypriot
+      date_of_birth: "1982-08-22"
+      pep_status: true
 
-    # Payment components
-    - name: PaymentGateway
-      description: External payment processor integration
-      version: "3.2.0"
-      system: Payment
+    - name: John Smith
+      id_number: US-8765432
+      nationality: American
+      date_of_birth: "1968-11-30"
+      pep_status: false
 
-    - name: SubscriptionManager
-      description: Subscription and billing management
-      version: "2.0.0"
-      system: Payment
+  # Companies
+  companies:
+    - name: TechCorp Ltd
+      registration_number: GB-12345678
+      incorporation_date: "2015-06-01"
+      business_type: Technology
+      risk_score: 2.3
+      operates_in: United Kingdom
 
-    # Email components
-    - name: EmailQueue
-      description: Email sending queue
-      version: "1.3.0"
-      system: Email
+    - name: Cyprus Holdings SA
+      registration_number: CY-98765432
+      incorporation_date: "2018-03-15"
+      business_type: Holding Company
+      risk_score: 6.7
+      operates_in: Cyprus
 
-    - name: TemplateEngine
-      description: Email template rendering
-      version: "2.0.0"
-      system: Email
+    - name: Panama Trade Corp
+      registration_number: PA-55667788
+      incorporation_date: "2020-01-10"
+      business_type: Trading
+      risk_score: 8.2
+      operates_in: Panama
 
-    # Database components
-    - name: ConnectionPool
-      description: Database connection pooling
-      version: "4.1.0"
-      system: Database
+    - name: Global Exports Inc
+      registration_number: US-11223344
+      incorporation_date: "2010-09-20"
+      business_type: Import/Export
+      risk_score: 3.5
+      operates_in: United States
 
-  # Problems
-  problems:
-    - name: LoginFailure
-      description: User cannot log in to their account
+  # Bank Accounts
+  bank_accounts:
+    - account_number: GB29NWBK60161331926819
+      bank_name: HSBC UK
+      account_type: Business
+      balance: 250000.00
+      opened_date: "2015-07-01"
+      holder: TechCorp Ltd
+      operates_in: United Kingdom
+
+    - account_number: CY17002001280000001200527600
+      bank_name: Bank of Cyprus
+      account_type: Business
+      balance: 1500000.00
+      opened_date: "2018-04-01"
+      holder: Cyprus Holdings SA
+      operates_in: Cyprus
+
+    - account_number: PA8000000000000000000123456
+      bank_name: Banco General
+      account_type: Business
+      balance: 3200000.00
+      opened_date: "2020-02-01"
+      holder: Panama Trade Corp
+      operates_in: Panama
+
+    - account_number: US1234567890123456
+      bank_name: JPMorgan Chase
+      account_type: Business
+      balance: 450000.00
+      opened_date: "2010-10-01"
+      holder: Global Exports Inc
+      operates_in: United States
+
+  # Transactions (suspicious patterns)
+  transactions:
+    - transaction_id: TXN-2024-001
+      amount: 95000.00
+      currency: USD
+      date: "2024-01-15"
+      description: Consulting services
+      is_flagged: true
+      from_account: US1234567890123456
+      to_account: CY17002001280000001200527600
+
+    - transaction_id: TXN-2024-002
+      amount: 180000.00
+      currency: EUR
+      date: "2024-01-20"
+      description: Equipment purchase
+      is_flagged: true
+      from_account: CY17002001280000001200527600
+      to_account: PA8000000000000000000123456
+
+    - transaction_id: TXN-2024-003
+      amount: 220000.00
+      currency: USD
+      date: "2024-01-25"
+      description: Trade settlement
+      is_flagged: true
+      from_account: PA8000000000000000000123456
+      to_account: GB29NWBK60161331926819
+
+    - transaction_id: TXN-2024-004
+      amount: 8500.00
+      currency: USD
+      date: "2024-02-01"
+      description: Software licensing
+      is_flagged: false
+      from_account: US1234567890123456
+      to_account: GB29NWBK60161331926819
+
+    - transaction_id: TXN-2024-005
+      amount: 450000.00
+      currency: USD
+      date: "2024-02-10"
+      description: Investment transfer
+      is_flagged: true
+      from_account: GB29NWBK60161331926819
+      to_account: CY17002001280000001200527600
+
+  # Compliance Rules (detect suspicious patterns)
+  rules:
+    - name: Layering Pattern
+      description: Multiple transactions through intermediary accounts to obscure origin
+      severity: critical
+      pattern_type: multi_hop
+      threshold: "3+ hops, total > $100k"
+
+    - name: Structuring
+      description: Breaking large amounts into smaller transactions below reporting threshold
       severity: high
-      symptoms:
-        - "Invalid credentials error"
-        - "Account locked message"
-        - "Login button doesn't respond"
-      common_causes:
-        - "Incorrect password"
-        - "Account locked due to failed attempts"
-        - "Session expired"
-      affects: LoginService
+      pattern_type: amount_splitting
+      threshold: "$10k per transaction"
 
-    - name: PasswordResetNotReceived
-      description: Password reset email not arriving
-      severity: medium
-      symptoms:
-        - "No email received after reset request"
-        - "Email arrives very late"
-      common_causes:
-        - "Email in spam folder"
-        - "Email queue backed up"
-        - "Invalid email address"
-      affects: PasswordReset
-
-    - name: PaymentDeclined
-      description: Payment transaction is declined
+    - name: High Risk Jurisdiction
+      description: Transactions involving high-risk or sanctioned countries
       severity: high
-      symptoms:
-        - "Payment declined error"
-        - "Transaction failed message"
-      common_causes:
-        - "Insufficient funds"
-        - "Card expired"
-        - "Gateway connection issue"
-      affects: PaymentGateway
+      pattern_type: geography
+      threshold: "Any transaction"
 
-    - name: SlowPerformance
-      description: Application is running slowly
+    - name: Round Amount Transfers
+      description: Unusually round transaction amounts suggesting artificial structuring
       severity: medium
-      symptoms:
-        - "Pages load slowly"
-        - "Timeouts occur"
-        - "Laggy interface"
-      common_causes:
-        - "Database connection pool exhausted"
-        - "High server load"
-        - "Network issues"
-      affects: ConnectionPool
+      pattern_type: amount_pattern
+      threshold: "Amounts ending in 000"
 
-    - name: EmailNotSent
-      description: Notification emails are not being delivered
-      severity: medium
-      symptoms:
-        - "No confirmation emails"
-        - "Notifications missing"
-      common_causes:
-        - "Email queue full"
-        - "Template rendering error"
-        - "SMTP service down"
-      affects: EmailQueue
-
-    - name: TwoFactorCodeInvalid
-      description: Two-factor authentication code doesn't work
+    - name: Rapid Movement
+      description: Money moved through multiple accounts in short time period
       severity: high
-      symptoms:
-        - "Code rejected as invalid"
-        - "Code expired message"
-      common_causes:
-        - "Clock synchronization issue"
-        - "Wrong code entered"
-        - "Too many attempts"
-      affects: TwoFactorAuth
+      pattern_type: velocity
+      threshold: "< 24 hours between hops"
 
-  # Solutions
-  solutions:
-    - name: ResetPassword
-      description: Reset user password
-      steps:
-        - "Click 'Forgot Password' on login page"
-        - "Enter your email address"
-        - "Check your email for reset link"
-        - "Click link and create new password"
-        - "Try logging in with new password"
-      estimated_time: "5-10 minutes"
-      success_rate: "95%"
-      fixes: LoginFailure
-      requires: PasswordReset
+    - name: PEP Involvement
+      description: Transactions involving Politically Exposed Persons
+      severity: medium
+      pattern_type: entity_risk
+      threshold: "Any PEP transaction > $50k"
 
-    - name: CheckSpamFolder
-      description: Check spam/junk folder for email
-      steps:
-        - "Open your email application"
-        - "Navigate to Spam or Junk folder"
-        - "Search for emails from support@example.com"
-        - "Mark as 'Not Spam' if found"
-        - "Request new reset email"
-      estimated_time: "2-3 minutes"
-      success_rate: "70%"
-      fixes: PasswordResetNotReceived
-      requires: PasswordReset
+# Ownership relationships
+ownership_relationships:
+  - owner: David Cohen
+    owns: TechCorp Ltd
+    ownership_percentage: 60
 
-    - name: VerifyPaymentMethod
-      description: Verify and update payment method
-      steps:
-        - "Go to Account Settings > Billing"
-        - "Check card expiration date"
-        - "Verify billing address is correct"
-        - "Try a different payment method if available"
-        - "Contact your bank if issue persists"
-      estimated_time: "5-10 minutes"
-      success_rate: "85%"
-      fixes: PaymentDeclined
-      requires: PaymentGateway
+  - owner: Maria Petrova
+    owns: Cyprus Holdings SA
+    ownership_percentage: 100
 
-    - name: ClearBrowserCache
-      description: Clear browser cache and cookies
-      steps:
-        - "Open browser settings"
-        - "Navigate to Privacy & Security"
-        - "Click 'Clear browsing data'"
-        - "Select 'Cached images and files' and 'Cookies'"
-        - "Click 'Clear data'"
-        - "Restart browser and try again"
-      estimated_time: "3-5 minutes"
-      success_rate: "60%"
-      fixes: SlowPerformance
-      requires: LoginService
+  - owner: Maria Petrova
+    owns: Panama Trade Corp
+    ownership_percentage: 75
 
-    - name: RetryEmailDelivery
-      description: Retry email delivery
-      steps:
-        - "Wait 10-15 minutes for email to arrive"
-        - "Check spam/junk folder"
-        - "Verify email address in profile settings"
-        - "Request email to be resent"
-        - "Contact support if still not received"
-      estimated_time: "15-20 minutes"
-      success_rate: "80%"
-      fixes: EmailNotSent
-      requires: EmailQueue
+  - owner: John Smith
+    owns: Global Exports Inc
+    ownership_percentage: 55
 
-    - name: SyncDeviceTime
-      description: Synchronize device time for 2FA
-      steps:
-        - "Open device settings"
-        - "Navigate to Date & Time settings"
-        - "Enable 'Set time automatically'"
-        - "Verify timezone is correct"
-        - "Generate new 2FA code and try again"
-      estimated_time: "2-3 minutes"
-      success_rate: "90%"
-      fixes: TwoFactorCodeInvalid
-      requires: TwoFactorAuth
+# Business connections
+business_connections:
+  - entity1: David Cohen
+    entity2: John Smith
+    relationship: Business partner
+    
+  - entity1: Cyprus Holdings SA
+    entity2: Panama Trade Corp
+    relationship: Subsidiary relationship
 
-    - name: UnlockAccount
-      description: Unlock locked account
-      steps:
-        - "Wait 30 minutes for automatic unlock"
-        - "Use password reset to unlock immediately"
-        - "Contact support for manual unlock"
-      estimated_time: "30-45 minutes"
-      success_rate: "100%"
-      fixes: LoginFailure
-      requires: LoginService
-
-# Relationships between problems
-problem_relationships:
-  - source: LoginFailure
-    target: TwoFactorCodeInvalid
-    type: RELATED_TO
-    reason: "Both prevent account access"
-
-  - source: PasswordResetNotReceived
-    target: EmailNotSent
-    type: RELATED_TO
-    reason: "Both involve email delivery issues"
-
-  - source: SlowPerformance
-    target: EmailNotSent
-    type: RELATED_TO
-    reason: "Performance issues can delay email processing"
-
-# Example Queries
+# Example Queries (Financial Investigation)
 example_queries:
-  - description: "Find all problems affecting authentication"
-    cypher: "MATCH (p:Problem)-[:AFFECTS]->(c:Component)<-[:HAS_COMPONENT]-(s:System {name: 'Authentication'}) RETURN p.name, p.severity, p.symptoms"
+  - description: "Find all transactions from high-risk countries"
+    cypher: "MATCH (t:Transaction)-[:TRANSFERRED_FROM]->(a:BankAccount)-[:OPERATES_IN]->(c:Country {risk_level: 'high'}) RETURN t.transaction_id, t.amount, c.name"
 
-  - description: "Get solutions for a specific problem"
-    cypher: "MATCH (s:Solution)-[:FIXES]->(p:Problem {name: 'LoginFailure'}) RETURN s.name, s.steps, s.estimated_time"
+  - description: "Trace money flow between accounts"
+    cypher: "MATCH path = (a1:BankAccount)<-[:TRANSFERRED_FROM]-(t:Transaction)-[:TRANSFERRED_TO]->(a2:BankAccount) RETURN a1.account_number, t.amount, a2.account_number"
 
-  - description: "Find related problems"
-    cypher: "MATCH (p1:Problem {name: 'LoginFailure'})-[:RELATED_TO]-(p2:Problem) RETURN p2.name, p2.description"
+  - description: "Find companies owned by PEPs"
+    cypher: "MATCH (p:Person {pep_status: true})-[:OWNS]->(c:Company) RETURN p.name, c.name, c.risk_score"
 
-  - description: "Get all components of a system"
-    cypher: "MATCH (s:System {name: 'Authentication'})-[:HAS_COMPONENT]->(c:Component) RETURN c.name, c.version"
+  - description: "Identify circular transaction patterns"
+    cypher: "MATCH path = (a:BankAccount)<-[:TRANSFERRED_FROM]-(:Transaction)-[:TRANSFERRED_TO*2..4]->(a) RETURN path"
+
+  - description: "Check which rules a transaction violates"
+    cypher: "MATCH (t:Transaction)-[:VIOLATES]->(r:Rule) WHERE t.is_flagged = true RETURN t.transaction_id, r.name, r.severity"

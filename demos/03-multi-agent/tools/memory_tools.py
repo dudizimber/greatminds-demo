@@ -1,5 +1,8 @@
 """
-Memory tools for customer support sessions using Graphiti
+Memory tools for financial crime investigation tracking using Graphiti
+These tools manage the DYNAMIC INVESTIGATION MEMORY GRAPH
+The investigation path, findings, and reasoning are stored here,
+separate from the static financial world structure
 """
 import asyncio
 from datetime import datetime, timezone
@@ -11,260 +14,318 @@ from graphiti_core import Graphiti
 from graphiti_core.nodes import EpisodeType
 
 
-# Context variable for current session
-current_session_id: ContextVar[str] = ContextVar('current_session_id')
-current_user_id: ContextVar[str] = ContextVar('current_user_id')
+# Context variable for current case
+current_case_id: ContextVar[str] = ContextVar('current_case_id')
 
 # Global instances (set by server)
 graphiti_instance: Optional[Graphiti] = None
-session_locks: Dict[str, asyncio.Lock] = {}
+case_locks: Dict[str, asyncio.Lock] = {}
 
 
 @function_tool
-async def start_session(user_id: str, user_name: Optional[str] = None) -> str:
+async def start_investigation(case_id: str, initial_context: Optional[str] = None) -> str:
     """
-    Start a new support session for a user. Call this at the beginning of a conversation.
+    Start tracking a financial crime investigation. Call this ONCE to set the context for the case.
+    
+    IMPORTANT: Only call this ONCE per case. If called again for the same case, it will return 
+    a message indicating the investigation is already active.
     
     Args:
-        user_id: Unique identifier for the user
-        user_name: Optional display name for the user
+        case_id: Unique identifier for this case (e.g., "CASE-2024-001")
+        initial_context: Initial trigger or reason for investigation (e.g., "Flagged transaction TXN-2024-001")
     
     Returns:
-        Confirmation message with session info
+        Confirmation message
     """
+    print(f"\n🔧 [MEMORY_AGENT] start_investigation called - case_id={case_id}")
     try:
         if not graphiti_instance:
             return "Memory service not available"
         
-        # Generate session ID and set context
-        session_id = f"session_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{user_id}"
-        current_session_id.set(session_id)
-        current_user_id.set(user_id)
+        # Check if this case is already being tracked in context
+        try:
+            existing_case_id = current_case_id.get()
+            if existing_case_id == case_id:
+                print(f"⚠️  Tool: start_investigation - Case {case_id} already active in context")
+                return f"✓ Investigation context set for case {case_id}"
+        except LookupError:
+            pass  # No active case in context
         
-        # Create session lock
-        if session_id not in session_locks:
-            session_locks[session_id] = asyncio.Lock()
+        # Set current case context
+        current_case_id.set(case_id)
         
-        # Add episode to Graphiti
-        episode_content = f"Started support session for {user_name or user_id}"
+        # Create case lock if needed
+        if case_id not in case_locks:
+            case_locks[case_id] = asyncio.Lock()
+        
+        # Check if episodes already exist for this case in the graph
+        try:
+            existing_episodes = await graphiti_instance.search(
+                query=f"case {case_id}",
+                group_ids=[case_id],
+                num_results=1
+            )
+            
+            if existing_episodes and len(existing_episodes) > 0:
+                print(f"✓ Tool: start_investigation - Case {case_id} already has {len(existing_episodes)} episodes in graph, context set")
+                return f"✓ Investigation context set for case {case_id} (existing investigation found)"
+        except Exception as e:
+            print(f"⚠️  Could not check existing episodes: {e}")
+        
+        # No existing episodes, create the initial "started investigation" episode
+        episode_content = f"Started investigation for case {case_id}"
+        if initial_context:
+            episode_content += f"\nInitial context: {initial_context}"
         
         await graphiti_instance.add_episode(
-            name=f"start_{session_id}",
+            name=f"start_{case_id}_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}",
             episode_body=episode_content,
             source=EpisodeType.text,
-            source_description="Customer Support Session",
+            source_description="Financial Crime Investigation",
             reference_time=datetime.now(timezone.utc),
-            group_id=user_id
+            group_id=case_id
         )
         
-        print(f"🔧 Tool: start_session - Created session {session_id} for user {user_id}")
-        return f"✓ Started session {session_id} for {user_name or user_id}"
+        print(f"🔧 Tool: start_investigation - Created new investigation for case {case_id}")
+        return f"✓ Started new investigation for case {case_id}"
         
     except Exception as e:
-        print(f"❌ start_session error: {str(e)}")
-        return f"Failed to start session: {str(e)}"
+        print(f"❌ start_investigation error: {str(e)}")
+        return f"Failed to start investigation: {str(e)}"
 
 
 @function_tool
-async def record_issue(description: str, problem_name: Optional[str] = None) -> str:
+async def record_finding(finding_description: str, evidence_type: str, 
+                        entities_involved: Optional[str] = None, confidence_level: Optional[str] = None) -> str:
     """
-    Record an issue reported by the user in the current session.
+    Record a finding or piece of evidence discovered during the investigation.
+    This adds to the INVESTIGATION MEMORY, separate from the financial world data.
     
     Args:
-        description: User's description of the issue
-        problem_name: Optional identified problem name from knowledge graph
+        finding_description: What was found (e.g., "Multi-hop layering pattern detected")
+        evidence_type: Type of evidence (e.g., "transaction_pattern", "entity_connection", "rule_violation")
+        entities_involved: Names of entities involved (e.g., "Cyprus Holdings SA, Panama Trade Corp")
+        confidence_level: Assessment confidence (e.g., "high", "medium", "low")
     
     Returns:
         Confirmation message
     """
+    print(f"\n🔧 [MEMORY_AGENT] record_finding called - finding={finding_description[:60]}...")
     try:
-        user_id = current_user_id.get()
-        session_id = current_session_id.get()
-        
         if not graphiti_instance:
             return "Memory service not available"
         
-        if not session_id:
-            return "No active session. Call start_session first."
+        # Get current case context
+        try:
+            case_id = current_case_id.get()
+        except LookupError:
+            return "No active investigation. Call start_investigation first."
         
-        # Get session lock
-        lock = session_locks.get(session_id)
+        # Get case lock
+        lock = case_locks.get(case_id)
         if not lock:
             lock = asyncio.Lock()
-            session_locks[session_id] = lock
+            case_locks[case_id] = lock
         
         async with lock:
             # Build episode content
-            episode_content = f"User reported issue: {description}"
-            if problem_name:
-                episode_content += f"\nIdentified as: {problem_name}"
+            episode_content = f"Finding: {finding_description}\nEvidence type: {evidence_type}"
+            if entities_involved:
+                episode_content += f"\nEntities: {entities_involved}"
+            if confidence_level:
+                episode_content += f"\nConfidence: {confidence_level}"
             
             await graphiti_instance.add_episode(
-                name=f"issue_{datetime.now(timezone.utc).isoformat()}",
+                name=f"finding_{datetime.now(timezone.utc).isoformat()}",
                 episode_body=episode_content,
                 source=EpisodeType.text,
-                source_description=f"Issue in {session_id}",
+                source_description=f"Finding in case {case_id}",
                 reference_time=datetime.now(timezone.utc),
-                group_id=user_id
+                group_id=case_id
             )
         
-        print(f"🔧 Tool: record_issue - '{description}' (problem: {problem_name})")
-        return f"✓ Recorded issue: {description}"
+        print(f"🔧 Tool: record_finding - '{finding_description}' ({evidence_type})")
+        return f"✓ Recorded finding: {finding_description}"
         
     except Exception as e:
-        print(f"❌ record_issue error: {str(e)}")
-        return f"Failed to record issue: {str(e)}"
+        print(f"❌ record_finding error: {str(e)}")
+        return f"Failed to record finding: {str(e)}"
 
 
 @function_tool
-async def record_step(action: str, result: Optional[str] = None, 
-                     solution_name: Optional[str] = None, successful: Optional[bool] = None) -> str:
+async def record_analysis_step(step_description: str, query_type: str, 
+                               entities_checked: Optional[str] = None, outcome: Optional[str] = None) -> str:
     """
-    Record a troubleshooting step taken during the session.
+    Record an analysis step taken during the investigation.
+    This tracks what has been analyzed to avoid repeating work.
     
     Args:
-        action: What was done (e.g., "User reset password")
-        result: Outcome of the action (e.g., "Email received")
-        solution_name: Optional name of solution being applied
-        successful: Whether the step resolved the issue
+        step_description: What analysis was performed (e.g., "Traced money flow from TXN-2024-001")
+        query_type: Type of analysis (e.g., "money_flow_trace", "pattern_search", "entity_check", "rule_validation")
+        entities_checked: Which entities were analyzed (e.g., "TXN-2024-001, Cyprus Holdings SA")
+        outcome: What was learned from this step
     
     Returns:
         Confirmation message
     """
+    print(f"\n🔧 [MEMORY_AGENT] record_analysis_step called - step={step_description[:60]}...")
     try:
-        user_id = current_user_id.get()
-        session_id = current_session_id.get()
-        
         if not graphiti_instance:
             return "Memory service not available"
         
-        if not session_id:
-            return "No active session. Call start_session first."
+        # Get current case context
+        try:
+            case_id = current_case_id.get()
+        except LookupError:
+            return "No active investigation. Call start_investigation first."
         
-        # Get session lock
-        lock = session_locks.get(session_id)
+        # Get case lock
+        lock = case_locks.get(case_id)
         if not lock:
             lock = asyncio.Lock()
-            session_locks[session_id] = lock
+            case_locks[case_id] = lock
         
         async with lock:
             # Build episode content
-            episode_content = f"Troubleshooting step: {action}"
-            if result:
-                episode_content += f"\nResult: {result}"
-            if solution_name:
-                episode_content += f"\nApplied solution: {solution_name}"
-            if successful is not None:
-                episode_content += f"\nSuccess: {successful}"
+            episode_content = f"Analysis step: {step_description}\nQuery type: {query_type}"
+            if entities_checked:
+                episode_content += f"\nEntities checked: {entities_checked}"
+            if outcome:
+                episode_content += f"\nOutcome: {outcome}"
             
             await graphiti_instance.add_episode(
-                name=f"step_{datetime.now(timezone.utc).isoformat()}",
+                name=f"analysis_{datetime.now(timezone.utc).isoformat()}",
                 episode_body=episode_content,
                 source=EpisodeType.text,
-                source_description=f"Step in {session_id}",
+                source_description=f"Analysis in case {case_id}",
                 reference_time=datetime.now(timezone.utc),
-                group_id=user_id
+                group_id=case_id
             )
         
-        print(f"🔧 Tool: record_step - '{action}' (successful: {successful})")
-        return f"✓ Recorded step: {action}"
+        print(f"🔧 Tool: record_analysis_step - '{step_description}' ({query_type})")
+        return f"✓ Recorded analysis step: {step_description}"
         
     except Exception as e:
-        print(f"❌ record_step error: {str(e)}")
-        return f"Failed to record step: {str(e)}"
+        print(f"❌ record_analysis_step error: {str(e)}")
+        return f"Failed to record analysis step: {str(e)}"
 
 
 @function_tool
-async def get_session_context() -> str:
+async def query_investigation_history(focus: Optional[str] = None) -> str:
     """
-    Get the complete history and context of the current support session.
-    Use this to remember what has been discussed and tried so far.
+    Get the complete history and context of the CURRENT investigation from the MEMORY GRAPH.
+    Use this to remember what has already been checked and found.
+    
+    IMPORTANT: This queries the current investigation that was started with start_investigation.
+    If no investigation is active, it will return an error.
+    
+    Args:
+        focus: Optional focus area (e.g., "findings", "entities_checked", "patterns")
     
     Returns:
-        Session history including issues and steps taken
+        Investigation history including findings, analysis steps, and entities checked
     """
+    print(f"\n🔧 [MEMORY_AGENT] query_investigation_history called - focus={focus}")
     try:
-        user_id = current_user_id.get()
-        session_id = current_session_id.get()
-        
         if not graphiti_instance:
             return "Memory service not available"
         
-        if not session_id:
-            return "No active session"
+        # Get current case context
+        try:
+            case_id = current_case_id.get()
+        except LookupError:
+            return "No active investigation. Start an investigation first with start_investigation."
         
-        # Search for episodes in this session
+        # Search for episodes in this case
+        search_query = f"case {case_id} investigation findings analysis"
+        if focus:
+            search_query += f" {focus}"
+            
         results = await graphiti_instance.search(
-            query=f"session {session_id} issues troubleshooting steps",
-            group_ids=[user_id],
+            query=search_query,
+            group_ids=[case_id],
             num_results=20
         )
         
-        # Build context from results
-        context_parts = [f"Session: {session_id}\n"]
+        # Build context from results (results is a list of edges)
+        context_parts = [f"Case: {case_id}\n"]
         
-        issues = []
-        steps = []
+        findings = []
+        analysis_steps = []
+        entities_checked = set()
         
-        for edge in results.edges:
-            fact = edge.fact
-            if "issue" in fact.lower() or "reported" in fact.lower():
-                issues.append(f"- {fact}")
-            elif "step" in fact.lower() or "troubleshooting" in fact.lower():
-                steps.append(f"- {fact}")
+        for result in results:
+            if hasattr(result, 'fact'):
+                fact = result.fact
+                if "finding" in fact.lower() or "evidence" in fact.lower():
+                    findings.append(f"- {fact}")
+                elif "analysis" in fact.lower() or "checked" in fact.lower():
+                    analysis_steps.append(f"- {fact}")
+                    # Extract entity names mentioned
+                    if "entities" in fact.lower():
+                        parts = fact.split("entities")
+                        if len(parts) > 1:
+                            entities_str = parts[1].split(":")[1] if ":" in parts[1] else parts[1]
+                            for entity in entities_str.split(","):
+                                entities_checked.add(entity.strip())
         
-        if issues:
-            context_parts.append(f"\nReported Issues:\n" + "\n".join(issues))
+        if findings:
+            context_parts.append(f"\nFindings:\n" + "\n".join(findings))
         
-        if steps:
-            context_parts.append(f"\nTroubleshooting Steps:\n" + "\n".join(steps))
+        if analysis_steps:
+            context_parts.append(f"\nAnalysis Steps:\n" + "\n".join(analysis_steps))
+        
+        if entities_checked:
+            context_parts.append(f"\nEntities Already Checked:\n" + "\n".join(f"- {e}" for e in entities_checked))
         
         context = "\n".join(context_parts)
         
-        print(f"🔧 Tool: get_session_context - Found {len(issues)} issues, {len(steps)} steps")
-        return context if (issues or steps) else "No session history yet"
+        print(f"🔧 Tool: query_investigation_history - Found {len(findings)} findings, {len(analysis_steps)} steps, {len(entities_checked)} entities")
+        return context if (findings or analysis_steps) else "No investigation history yet"
         
     except Exception as e:
-        print(f"❌ get_session_context error: {str(e)}")
-        return f"Failed to get session context: {str(e)}"
+        print(f"❌ query_investigation_history error: {str(e)}")
+        return f"Failed to get investigation history: {str(e)}"
 
 
 @function_tool
-async def search_similar_past_issues(description: str) -> str:
+async def search_similar_investigations(pattern_description: str) -> str:
     """
-    Search for similar issues from past support sessions to learn from previous resolutions.
+    Search for similar patterns from past investigations to learn from previous cases.
+    This queries the MEMORY GRAPH for historical investigation data.
     
     Args:
-        description: Description of the current issue
+        pattern_description: Description of the current pattern (e.g., "layering through offshore accounts")
     
     Returns:
-        Similar past issues and their successful solutions
+        Similar past investigation patterns and outcomes
     """
     try:
         if not graphiti_instance:
             return "Memory service not available"
         
-        # Search across all sessions for similar issues
+        # Search across all investigations for similar patterns
         results = await graphiti_instance.search(
-            query=f"similar issues: {description}",
+            query=f"similar investigation patterns: {pattern_description}",
             num_results=5
         )
         
-        # Extract relevant facts about past issues and solutions
-        similar_issues = []
+        # Extract relevant facts about past patterns and outcomes (results is a list)
+        similar_cases = []
         
-        for edge in results.edges:
-            fact = edge.fact
-            if any(keyword in fact.lower() for keyword in ["issue", "problem", "solution", "successful", "resolved"]):
-                similar_issues.append(f"- {fact}")
+        for result in results:
+            if hasattr(result, 'fact'):
+                fact = result.fact
+                if any(keyword in fact.lower() for keyword in ["pattern", "finding", "layering", "structuring", "outcome", "concluded"]):
+                    similar_cases.append(f"- {fact}")
         
-        print(f"🔧 Tool: search_similar_past_issues - Found {len(similar_issues)} similar cases")
+        print(f"🔧 Tool: search_similar_investigations - Found {len(similar_cases)} similar cases")
         
-        if similar_issues:
-            return "Similar past issues:\n" + "\n".join(similar_issues[:5])
+        if similar_cases:
+            return "Similar past investigations:\n" + "\n".join(similar_cases[:5])
         else:
-            return "No similar past issues found"
+            return "No similar past investigations found"
             
     except Exception as e:
-        print(f"❌ search_similar_past_issues error: {str(e)}")
-        return f"Failed to search past issues: {str(e)}"
+        print(f"❌ search_similar_investigations error: {str(e)}")
+        return f"Failed to search past investigations: {str(e)}"

@@ -1,6 +1,8 @@
 """
-Customer Support Knowledge Graph
-Uses FalkorDB to store and query support information
+Financial Crime Detection Knowledge Graph
+Uses FalkorDB to store and query financial world structure
+This is the STATIC KNOWLEDGE GRAPH representing the financial world
+Investigation state is tracked separately in the MEMORY GRAPH
 """
 
 import yaml
@@ -9,13 +11,13 @@ from typing import Dict, Any, List
 from falkordb import FalkorDB
 
 
-class SupportKnowledgeGraph:
-    """Manages the customer support knowledge graph in FalkorDB"""
+class FinancialKnowledgeGraph:
+    """Manages the financial crime detection knowledge graph in FalkorDB"""
     
-    def __init__(self, host: str = "localhost", port: int = 6380, ontology_path: str = "ontology.yaml"):
+    def __init__(self, host: str = "localhost", port: int = 6382, ontology_path: str = "ontology.yaml"):
         """Initialize connection to FalkorDB and load ontology"""
         self.db = FalkorDB(host=host, port=port)
-        self.graph = self.db.select_graph("support_knowledge")
+        self.graph = self.db.select_graph("financial_knowledge")
         
         # Load ontology
         ontology_file = Path(__file__).parent / ontology_path
@@ -26,108 +28,169 @@ class SupportKnowledgeGraph:
         self._populate_graph()
     
     def _populate_graph(self):
-        """Populate the graph with entities from ontology"""
-        print("🔄 Populating knowledge graph...")
+        """Populate the graph with financial entities from ontology"""
+        print("🔄 Populating financial knowledge graph...")
         
         # Clear existing data
         self.graph.query("MATCH (n) DETACH DELETE n")
         
         entities = self.ontology.get('entities', {})
         
-        # Create Systems
-        for system in entities.get('systems', []):
+        # Create Countries
+        for country in entities.get('countries', []):
             query = f"""
-            CREATE (:System {{
-                name: '{system['name']}',
-                description: '{system['description']}',
-                status: '{system['status']}'
+            CREATE (:Country {{
+                name: '{country['name']}',
+                iso_code: '{country['iso_code']}',
+                risk_level: '{country['risk_level']}'
             }})
             """
             self.graph.query(query)
         
-        # Create Components
-        for component in entities.get('components', []):
+        # Create People
+        for person in entities.get('people', []):
             query = f"""
-            CREATE (:Component {{
-                name: '{component['name']}',
-                description: '{component['description']}',
-                version: '{component['version']}'
+            CREATE (:Person {{
+                name: '{person['name']}',
+                id_number: '{person['id_number']}',
+                nationality: '{person['nationality']}',
+                date_of_birth: '{person['date_of_birth']}',
+                pep_status: {str(person['pep_status']).lower()}
+            }})
+            """
+            self.graph.query(query)
+        
+        # Create Companies
+        for company in entities.get('companies', []):
+            query = f"""
+            CREATE (:Company {{
+                name: '{company['name']}',
+                registration_number: '{company['registration_number']}',
+                incorporation_date: '{company['incorporation_date']}',
+                business_type: '{company['business_type']}',
+                risk_score: {company['risk_score']}
             }})
             """
             self.graph.query(query)
             
-            # Link component to system
-            system_name = component['system']
+            # Link company to operating country
+            country_name = company['operates_in']
             link_query = f"""
-            MATCH (s:System {{name: '{system_name}'}}), (c:Component {{name: '{component['name']}'}})
-            CREATE (s)-[:HAS_COMPONENT]->(c)
+            MATCH (c:Company {{name: '{company['name']}'}}), (co:Country {{name: '{country_name}'}})
+            CREATE (c)-[:OPERATES_IN]->(co)
             """
             self.graph.query(link_query)
         
-        # Create Problems
-        for problem in entities.get('problems', []):
-            symptoms_str = '|'.join(problem['symptoms']).replace("'", "\\'")
-            causes_str = '|'.join(problem['common_causes']).replace("'", "\\'")
-            
+        # Create Bank Accounts
+        for account in entities.get('bank_accounts', []):
             query = f"""
-            CREATE (:Problem {{
-                name: '{problem['name']}',
-                description: '{problem['description']}',
-                severity: '{problem['severity']}',
-                symptoms: '{symptoms_str}',
-                common_causes: '{causes_str}'
+            CREATE (:BankAccount {{
+                account_number: '{account['account_number']}',
+                bank_name: '{account['bank_name']}',
+                account_type: '{account['account_type']}',
+                balance: {account['balance']},
+                opened_date: '{account['opened_date']}'
             }})
             """
             self.graph.query(query)
             
-            # Link problem to component
-            component_name = problem['affects']
+            # Link account to holder (company)
+            holder_name = account['holder']
             link_query = f"""
-            MATCH (p:Problem {{name: '{problem['name']}'}}), (c:Component {{name: '{component_name}'}})
-            CREATE (p)-[:AFFECTS]->(c)
+            MATCH (c:Company {{name: '{holder_name}'}}), (a:BankAccount {{account_number: '{account['account_number']}'}})
+            CREATE (c)-[:OWNS]->(a)
             """
             self.graph.query(link_query)
-        
-        # Create Solutions
-        for solution in entities.get('solutions', []):
-            steps_str = '|'.join(solution['steps']).replace("'", "\\'")
             
+            # Link account to operating country
+            country_name = account['operates_in']
+            country_link = f"""
+            MATCH (a:BankAccount {{account_number: '{account['account_number']}'}}), (co:Country {{name: '{country_name}'}})
+            CREATE (a)-[:OPERATES_IN]->(co)
+            """
+            self.graph.query(country_link)
+        
+        # Create Transactions
+        for txn in entities.get('transactions', []):
             query = f"""
-            CREATE (:Solution {{
-                name: '{solution['name']}',
-                description: '{solution['description']}',
-                steps: '{steps_str}',
-                estimated_time: '{solution['estimated_time']}',
-                success_rate: '{solution['success_rate']}'
+            CREATE (:Transaction {{
+                transaction_id: '{txn['transaction_id']}',
+                amount: {txn['amount']},
+                currency: '{txn['currency']}',
+                date: '{txn['date']}',
+                description: '{txn['description']}',
+                is_flagged: {str(txn['is_flagged']).lower()}
             }})
             """
             self.graph.query(query)
             
-            # Link solution to problem
-            problem_name = solution['fixes']
-            link_query = f"""
-            MATCH (s:Solution {{name: '{solution['name']}'}}), (p:Problem {{name: '{problem_name}'}})
-            CREATE (s)-[:FIXES]->(p)
+            # Link transaction to source account
+            from_link = f"""
+            MATCH (t:Transaction {{transaction_id: '{txn['transaction_id']}'}}), 
+                  (a:BankAccount {{account_number: '{txn['from_account']}'}})
+            CREATE (t)-[:TRANSFERRED_FROM]->(a)
             """
-            self.graph.query(link_query)
+            self.graph.query(from_link)
             
-            # Link solution to required component
-            component_name = solution['requires']
-            req_query = f"""
-            MATCH (s:Solution {{name: '{solution['name']}'}}), (c:Component {{name: '{component_name}'}})
-            CREATE (s)-[:REQUIRES]->(c)
+            # Link transaction to destination account
+            to_link = f"""
+            MATCH (t:Transaction {{transaction_id: '{txn['transaction_id']}'}}), 
+                  (a:BankAccount {{account_number: '{txn['to_account']}'}})
+            CREATE (t)-[:TRANSFERRED_TO]->(a)
             """
-            self.graph.query(req_query)
+            self.graph.query(to_link)
         
-        # Create problem relationships
-        for rel in self.ontology.get('problem_relationships', []):
+        # Create Compliance Rules
+        for rule in entities.get('rules', []):
             query = f"""
-            MATCH (p1:Problem {{name: '{rel['source']}'}}), (p2:Problem {{name: '{rel['target']}'}})
-            CREATE (p1)-[:RELATED_TO {{reason: '{rel['reason']}'}}]->(p2)
+            CREATE (:Rule {{
+                name: '{rule['name']}',
+                description: '{rule['description'].replace("'", "\\'")}',
+                severity: '{rule['severity']}',
+                pattern_type: '{rule['pattern_type']}',
+                threshold: '{rule['threshold']}'
+            }})
             """
             self.graph.query(query)
         
-        print("✅ Knowledge graph populated")
+        # Create ownership relationships
+        for ownership in self.ontology.get('ownership_relationships', []):
+            query = f"""
+            MATCH (p:Person {{name: '{ownership['owner']}'}}), 
+                  (c:Company {{name: '{ownership['owns']}'}})
+            CREATE (p)-[:OWNS {{percentage: {ownership['ownership_percentage']}}}]->(c)
+            """
+            self.graph.query(query)
+        
+        # Create business connections
+        for conn in self.ontology.get('business_connections', []):
+            query = f"""
+            MATCH (e1 {{name: '{conn['entity1']}'}}), 
+                  (e2 {{name: '{conn['entity2']}'}})
+            CREATE (e1)-[:CONNECTED_TO {{relationship: '{conn['relationship']}'}}]->(e2)
+            """
+            self.graph.query(query)
+        
+        # Link flagged transactions to violated rules
+        # Layering Pattern - multi-hop transactions
+        layering_query = """
+        MATCH (r:Rule {name: 'Layering Pattern'})
+        MATCH (t:Transaction {is_flagged: true})
+        WHERE t.transaction_id IN ['TXN-2024-001', 'TXN-2024-002', 'TXN-2024-003']
+        CREATE (t)-[:VIOLATES]->(r)
+        """
+        self.graph.query(layering_query)
+        
+        # High Risk Jurisdiction - transactions through Panama/Cyprus
+        jurisdiction_query = """
+        MATCH (r:Rule {name: 'High Risk Jurisdiction'})
+        MATCH (t:Transaction)-[:TRANSFERRED_TO|TRANSFERRED_FROM]->(a:BankAccount)-[:OPERATES_IN]->(c:Country)
+        WHERE c.risk_level IN ['high', 'medium'] AND t.is_flagged = true
+        CREATE (t)-[:VIOLATES]->(r)
+        """
+        self.graph.query(jurisdiction_query)
+        
+        print("✅ Financial knowledge graph populated")
     
     def get_ontology_schema(self) -> str:
         """Get a description of the knowledge graph schema for query generation"""
@@ -207,11 +270,11 @@ class SupportKnowledgeGraph:
             }
     
     def get_stats(self) -> Dict[str, int]:
-        """Get statistics about the knowledge graph"""
+        """Get statistics about the financial knowledge graph"""
         stats = {}
         
         # Count each node type
-        for node_type in ['System', 'Component', 'Problem', 'Solution']:
+        for node_type in ['Country', 'Person', 'Company', 'BankAccount', 'Transaction', 'Rule']:
             result = self.graph.query(f"MATCH (n:{node_type}) RETURN count(n) as count")
             if result.result_set:
                 stats[node_type.lower() + 's'] = result.result_set[0][0]
@@ -221,17 +284,17 @@ class SupportKnowledgeGraph:
 
 if __name__ == "__main__":
     # Test the knowledge graph
-    kg = SupportKnowledgeGraph()
+    kg = FinancialKnowledgeGraph()
     
-    print("\n📊 Knowledge Graph Stats:")
+    print("\n📊 Financial Knowledge Graph Stats:")
     stats = kg.get_stats()
     for key, value in stats.items():
         print(f"  {key}: {value}")
     
-    print("\n🔍 Testing query - Find login problems:")
+    print("\n🔍 Testing query - Find flagged transactions:")
     result = kg.execute_cypher(
-        "MATCH (p:Problem)-[:AFFECTS]->(c:Component {name: 'LoginService'}) "
-        "RETURN p.name, p.severity, p.symptoms"
+        "MATCH (t:Transaction {is_flagged: true})-[:VIOLATES]->(r:Rule) "
+        "RETURN t.transaction_id, t.amount, r.name, r.severity LIMIT 5"
     )
     print(f"  Found {result['count']} results")
     for row in result['results']:
