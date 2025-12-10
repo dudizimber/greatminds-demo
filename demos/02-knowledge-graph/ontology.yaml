@@ -1,0 +1,225 @@
+# Hospital Domain Ontology
+# Defines the knowledge graph structure for medical procedures
+
+# Node Types
+node_types:
+  - name: Procedure
+    description: Medical procedures and operations
+    properties:
+      - name: id
+        type: string
+        description: Unique identifier
+      - name: name
+        type: string
+        description: Human-readable name
+      - name: duration
+        type: integer
+        description: Duration in minutes
+      - name: priority
+        type: string
+        description: Priority level (High, Critical, etc.)
+  
+  - name: StaffRole
+    description: Hospital staff positions
+    properties:
+      - name: id
+        type: string
+        description: Unique identifier
+      - name: name
+        type: string
+        description: Role name
+  
+  - name: Room
+    description: Hospital rooms and facilities
+    properties:
+      - name: id
+        type: string
+        description: Unique identifier
+      - name: name
+        type: string
+        description: Room name
+  
+  - name: Equipment
+    description: Medical equipment
+    properties:
+      - name: id
+        type: string
+        description: Unique identifier
+      - name: name
+        type: string
+        description: Equipment name
+
+# Relationship Types
+relationship_types:
+  - name: DEPENDS_ON
+    source: Procedure
+    target: Procedure
+    description: Indicates that a procedure must be completed before another can start
+  
+  - name: REQUIRES_STAFF
+    source: Procedure
+    target: StaffRole
+    description: Indicates required staff roles for a procedure
+  
+  - name: REQUIRES_ROOM
+    source: Procedure
+    target: Room
+    description: Indicates required room/facility for a procedure
+  
+  - name: REQUIRES_EQUIPMENT
+    source: Procedure
+    target: Equipment
+    description: Indicates required equipment for a procedure
+
+# Entities
+entities:
+  procedures:
+    - id: PreOpAssessment
+      name: Pre-operative Assessment
+      duration: 30
+      priority: High
+    
+    - id: BloodWork
+      name: Blood Work
+      duration: 15
+      priority: High
+    
+    - id: CTScan
+      name: CT Scan
+      duration: 45
+      priority: High
+    
+    - id: Surgery
+      name: Surgery
+      duration: 180
+      priority: Critical
+    
+    - id: PostOpCare
+      name: Post-operative Care
+      duration: 120
+      priority: Critical
+  
+  staff_roles:
+    - id: Surgeon
+      name: Surgeon
+    
+    - id: Anesthesiologist
+      name: Anesthesiologist
+    
+    - id: Nurse
+      name: Nurse
+    
+    - id: Radiologist
+      name: Radiologist
+    
+    - id: LabTech
+      name: Lab Technician
+  
+  rooms:
+    - id: OR
+      name: Operating Room
+    
+    - id: CTRoom
+      name: CT Room
+    
+    - id: ICU
+      name: Intensive Care Unit
+    
+    - id: LabRoom
+      name: Laboratory
+  
+  equipment:
+    - id: CTScanner
+      name: CT Scanner
+    
+    - id: SurgicalTools
+      name: Surgical Tools
+    
+    - id: Monitors
+      name: Patient Monitors
+
+# Relationships
+relationships:
+  dependencies:
+    - source: Surgery
+      target: PreOpAssessment
+    
+    - source: Surgery
+      target: BloodWork
+    
+    - source: Surgery
+      target: CTScan
+    
+    - source: PostOpCare
+      target: Surgery
+  
+  staff_requirements:
+    - procedure: PreOpAssessment
+      staff: Nurse
+    
+    - procedure: BloodWork
+      staff: LabTech
+    
+    - procedure: CTScan
+      staff: Radiologist
+    
+    - procedure: CTScan
+      staff: Nurse
+    
+    - procedure: Surgery
+      staff: Surgeon
+    
+    - procedure: Surgery
+      staff: Anesthesiologist
+    
+    - procedure: Surgery
+      staff: Nurse
+    
+    - procedure: PostOpCare
+      staff: Nurse
+  
+  room_requirements:
+    - procedure: BloodWork
+      room: LabRoom
+    
+    - procedure: CTScan
+      room: CTRoom
+    
+    - procedure: Surgery
+      room: OR
+    
+    - procedure: PostOpCare
+      room: ICU
+  
+  equipment_requirements:
+    - procedure: CTScan
+      equipment: CTScanner
+    
+    - procedure: Surgery
+      equipment: SurgicalTools
+    
+    - procedure: Surgery
+      equipment: Monitors
+    
+    - procedure: PostOpCare
+      equipment: Monitors
+
+# Example Queries
+example_queries:
+  - description: Find all dependencies for a procedure
+    cypher: "MATCH (p:Procedure {id: 'Surgery'})-[:DEPENDS_ON]->(prereq:Procedure) RETURN prereq.name"
+  
+  - description: Find all staff required for a procedure
+    cypher: "MATCH (p:Procedure {id: 'Surgery'})-[:REQUIRES_STAFF]->(staff:StaffRole) RETURN staff.name"
+  
+  - description: Find all procedures that require a specific room
+    cypher: "MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: 'OR'}) RETURN p.name"
+  
+  - description: Find all procedures blocked if a room is unavailable (direct)
+    cypher: "MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: 'OR'}) RETURN p.name"
+  
+  - description: Find all procedures blocked if a room is unavailable (cascade)
+    cypher: "MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: 'OR'}) WITH p MATCH (dep:Procedure)-[:DEPENDS_ON*]->(p) RETURN DISTINCT dep.name"
+  
+  - description: List all procedures with their priority
+    cypher: "MATCH (p:Procedure) RETURN p.name, p.priority ORDER BY p.priority DESC"

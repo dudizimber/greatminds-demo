@@ -1,0 +1,15 @@
+# Agent Framework (OpenAI Agents)
+openai-agents==0.6.2
+python-dotenv==1.0.1
+
+# Memory Graph with Graphiti
+graphiti-core==*
+falkordb==1.0.8
+
+# Knowledge Graph
+pyyaml==6.0.2
+
+# API server
+fastapi==0.115.6
+uvicorn==0.34.0
+pydantic==2.12.3

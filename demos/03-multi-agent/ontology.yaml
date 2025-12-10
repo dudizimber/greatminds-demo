@@ -1,0 +1,342 @@
+# Customer Support Knowledge Graph Ontology
+
+# Node Types
+node_types:
+  - name: System
+    description: "A software system or service that users interact with"
+    properties:
+      - name: name
+        type: string
+      - name: description
+        type: string
+      - name: status
+        type: string
+        enum: [operational, degraded, down]
+
+  - name: Component
+    description: "A specific component or feature of a system"
+    properties:
+      - name: name
+        type: string
+      - name: description
+        type: string
+      - name: version
+        type: string
+
+  - name: Problem
+    description: "A known issue or error that can occur"
+    properties:
+      - name: name
+        type: string
+      - name: description
+        type: string
+      - name: severity
+        type: string
+        enum: [critical, high, medium, low]
+      - name: symptoms
+        type: list
+      - name: common_causes
+        type: list
+
+  - name: Solution
+    description: "A fix or workaround for a problem"
+    properties:
+      - name: name
+        type: string
+      - name: steps
+        type: list
+      - name: estimated_time
+        type: string
+      - name: success_rate
+        type: string
+
+# Relationship Types
+relationship_types:
+  - name: HAS_COMPONENT
+    description: "System contains a component"
+    source: System
+    target: Component
+
+  - name: AFFECTS
+    description: "Problem affects a component"
+    source: Problem
+    target: Component
+
+  - name: FIXES
+    description: "Solution resolves a problem"
+    source: Solution
+    target: Problem
+
+  - name: REQUIRES
+    description: "Solution requires access to a component"
+    source: Solution
+    target: Component
+
+  - name: RELATED_TO
+    description: "Problems that are related or have similar symptoms"
+    source: Problem
+    target: Problem
+
+# Entities - Systems
+entities:
+  systems:
+    - name: Authentication
+      description: User login and authentication system
+      status: operational
+
+    - name: Payment
+      description: Payment processing and billing system
+      status: operational
+
+    - name: Email
+      description: Email delivery and notification system
+      status: operational
+
+    - name: Database
+      description: Main application database
+      status: operational
+
+  # Components
+  components:
+    # Authentication components
+    - name: LoginService
+      description: Handles user login requests
+      version: "2.1.0"
+      system: Authentication
+
+    - name: PasswordReset
+      description: Password reset functionality
+      version: "1.5.0"
+      system: Authentication
+
+    - name: TwoFactorAuth
+      description: Two-factor authentication
+      version: "1.8.0"
+      system: Authentication
+
+    # Payment components
+    - name: PaymentGateway
+      description: External payment processor integration
+      version: "3.2.0"
+      system: Payment
+
+    - name: SubscriptionManager
+      description: Subscription and billing management
+      version: "2.0.0"
+      system: Payment
+
+    # Email components
+    - name: EmailQueue
+      description: Email sending queue
+      version: "1.3.0"
+      system: Email
+
+    - name: TemplateEngine
+      description: Email template rendering
+      version: "2.0.0"
+      system: Email
+
+    # Database components
+    - name: ConnectionPool
+      description: Database connection pooling
+      version: "4.1.0"
+      system: Database
+
+  # Problems
+  problems:
+    - name: LoginFailure
+      description: User cannot log in to their account
+      severity: high
+      symptoms:
+        - "Invalid credentials error"
+        - "Account locked message"
+        - "Login button doesn't respond"
+      common_causes:
+        - "Incorrect password"
+        - "Account locked due to failed attempts"
+        - "Session expired"
+      affects: LoginService
+
+    - name: PasswordResetNotReceived
+      description: Password reset email not arriving
+      severity: medium
+      symptoms:
+        - "No email received after reset request"
+        - "Email arrives very late"
+      common_causes:
+        - "Email in spam folder"
+        - "Email queue backed up"
+        - "Invalid email address"
+      affects: PasswordReset
+
+    - name: PaymentDeclined
+      description: Payment transaction is declined
+      severity: high
+      symptoms:
+        - "Payment declined error"
+        - "Transaction failed message"
+      common_causes:
+        - "Insufficient funds"
+        - "Card expired"
+        - "Gateway connection issue"
+      affects: PaymentGateway
+
+    - name: SlowPerformance
+      description: Application is running slowly
+      severity: medium
+      symptoms:
+        - "Pages load slowly"
+        - "Timeouts occur"
+        - "Laggy interface"
+      common_causes:
+        - "Database connection pool exhausted"
+        - "High server load"
+        - "Network issues"
+      affects: ConnectionPool
+
+    - name: EmailNotSent
+      description: Notification emails are not being delivered
+      severity: medium
+      symptoms:
+        - "No confirmation emails"
+        - "Notifications missing"
+      common_causes:
+        - "Email queue full"
+        - "Template rendering error"
+        - "SMTP service down"
+      affects: EmailQueue
+
+    - name: TwoFactorCodeInvalid
+      description: Two-factor authentication code doesn't work
+      severity: high
+      symptoms:
+        - "Code rejected as invalid"
+        - "Code expired message"
+      common_causes:
+        - "Clock synchronization issue"
+        - "Wrong code entered"
+        - "Too many attempts"
+      affects: TwoFactorAuth
+
+  # Solutions
+  solutions:
+    - name: ResetPassword
+      description: Reset user password
+      steps:
+        - "Click 'Forgot Password' on login page"
+        - "Enter your email address"
+        - "Check your email for reset link"
+        - "Click link and create new password"
+        - "Try logging in with new password"
+      estimated_time: "5-10 minutes"
+      success_rate: "95%"
+      fixes: LoginFailure
+      requires: PasswordReset
+
+    - name: CheckSpamFolder
+      description: Check spam/junk folder for email
+      steps:
+        - "Open your email application"
+        - "Navigate to Spam or Junk folder"
+        - "Search for emails from support@example.com"
+        - "Mark as 'Not Spam' if found"
+        - "Request new reset email"
+      estimated_time: "2-3 minutes"
+      success_rate: "70%"
+      fixes: PasswordResetNotReceived
+      requires: PasswordReset
+
+    - name: VerifyPaymentMethod
+      description: Verify and update payment method
+      steps:
+        - "Go to Account Settings > Billing"
+        - "Check card expiration date"
+        - "Verify billing address is correct"
+        - "Try a different payment method if available"
+        - "Contact your bank if issue persists"
+      estimated_time: "5-10 minutes"
+      success_rate: "85%"
+      fixes: PaymentDeclined
+      requires: PaymentGateway
+
+    - name: ClearBrowserCache
+      description: Clear browser cache and cookies
+      steps:
+        - "Open browser settings"
+        - "Navigate to Privacy & Security"
+        - "Click 'Clear browsing data'"
+        - "Select 'Cached images and files' and 'Cookies'"
+        - "Click 'Clear data'"
+        - "Restart browser and try again"
+      estimated_time: "3-5 minutes"
+      success_rate: "60%"
+      fixes: SlowPerformance
+      requires: LoginService
+
+    - name: RetryEmailDelivery
+      description: Retry email delivery
+      steps:
+        - "Wait 10-15 minutes for email to arrive"
+        - "Check spam/junk folder"
+        - "Verify email address in profile settings"
+        - "Request email to be resent"
+        - "Contact support if still not received"
+      estimated_time: "15-20 minutes"
+      success_rate: "80%"
+      fixes: EmailNotSent
+      requires: EmailQueue
+
+    - name: SyncDeviceTime
+      description: Synchronize device time for 2FA
+      steps:
+        - "Open device settings"
+        - "Navigate to Date & Time settings"
+        - "Enable 'Set time automatically'"
+        - "Verify timezone is correct"
+        - "Generate new 2FA code and try again"
+      estimated_time: "2-3 minutes"
+      success_rate: "90%"
+      fixes: TwoFactorCodeInvalid
+      requires: TwoFactorAuth
+
+    - name: UnlockAccount
+      description: Unlock locked account
+      steps:
+        - "Wait 30 minutes for automatic unlock"
+        - "Use password reset to unlock immediately"
+        - "Contact support for manual unlock"
+      estimated_time: "30-45 minutes"
+      success_rate: "100%"
+      fixes: LoginFailure
+      requires: LoginService
+
+# Relationships between problems
+problem_relationships:
+  - source: LoginFailure
+    target: TwoFactorCodeInvalid
+    type: RELATED_TO
+    reason: "Both prevent account access"
+
+  - source: PasswordResetNotReceived
+    target: EmailNotSent
+    type: RELATED_TO
+    reason: "Both involve email delivery issues"
+
+  - source: SlowPerformance
+    target: EmailNotSent
+    type: RELATED_TO
+    reason: "Performance issues can delay email processing"
+
+# Example Queries
+example_queries:
+  - description: "Find all problems affecting authentication"
+    cypher: "MATCH (p:Problem)-[:AFFECTS]->(c:Component)<-[:HAS_COMPONENT]-(s:System {name: 'Authentication'}) RETURN p.name, p.severity, p.symptoms"
+
+  - description: "Get solutions for a specific problem"
+    cypher: "MATCH (s:Solution)-[:FIXES]->(p:Problem {name: 'LoginFailure'}) RETURN s.name, s.steps, s.estimated_time"
+
+  - description: "Find related problems"
+    cypher: "MATCH (p1:Problem {name: 'LoginFailure'})-[:RELATED_TO]-(p2:Problem) RETURN p2.name, p2.description"
+
+  - description: "Get all components of a system"
+    cypher: "MATCH (s:System {name: 'Authentication'})-[:HAS_COMPONENT]->(c:Component) RETURN c.name, c.version"
