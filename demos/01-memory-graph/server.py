@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Graphiti Demo Lite - Minimal Python server for multi-turn conversations with memory
-Uses FalkorDB + Graphiti for graph-based memory management
+Follow-Up AI Agent - Tracks bureaucratic interactions with memory graph
+Uses FalkorDB + Graphiti to learn organization structure dynamically
 """
 import os
 from typing import List, Dict, Any, Optional
+from dotenv import load_dotenv
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,10 +20,13 @@ from agents import Agent
 from tools import search_memory, save_memory, current_user_id
 import tools.memory_tools as memory_tools
 
+# Load environment variables from .env file
+load_dotenv()
+
 # Configuration from environment variables
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 FALKORDB_HOST = os.getenv("FALKORDB_HOST", "localhost")
-FALKORDB_PORT = os.getenv("FALKORDB_PORT", "6379")
+FALKORDB_PORT = os.getenv("FALKORDB_PORT", "7379")
 FALKORDB_USERNAME = os.getenv("FALKORDB_USERNAME")
 FALKORDB_PASSWORD = os.getenv("FALKORDB_PASSWORD")
 MODEL_NAME = os.getenv("MODEL_NAME", "gpt-4-turbo")
@@ -36,7 +40,7 @@ agent_instance: Optional[Agent] = None
 # ============================================================================
 
 async def initialize_services():
-    """Initialize Graphiti and AI Agent"""
+    """Initialize Graphiti and Follow-Up AI Agent"""
     global agent_instance
     
     try:
@@ -61,37 +65,70 @@ async def initialize_services():
         raise ValueError("OPENAI_API_KEY environment variable is required")
     
     agent_instance = Agent(
-        name="AI Assistant",
+        name="Follow-Up AI Agent",
         instructions=(
-            "You are a helpful AI assistant with memory capabilities. "
-            "\n\n🔍 IMPORTANT RULES:"
-            "\n1. If the user shares NEW information → use save_memory FIRST"
-            "\n2. If the user asks a question → use search_memory before answering"
-            "\n3. If BOTH new info AND question → save_memory FIRST, then search_memory"
+            "You are a Follow-Up AI Agent that helps users manage bureaucratic interactions "
+            "with external organizations (tax authorities, insurance companies, healthcare providers, utilities, etc.)."
+            "\n\n🎯 YOUR ROLE:"
+            "\nYou track the STATE of every interaction and learn the structure of organizations DYNAMICALLY."
+            "\nYou do NOT have predefined knowledge - you BUILD understanding from conversations."
             "\n"
-            "\n✅ WHEN TO SEARCH:"
-            "\n- Questions about the user (name, job, preferences, etc.)"
-            "\n- Questions about other people (coworkers, friends, etc.)"
-            "\n- Questions about past conversations or events"
-            "\n- Requests for recommendations (check their preferences!)"
-            "\n- Any question where the answer might have been mentioned before"
+            "\n📊 THE MEMORY GRAPH:"
+            "\nAs users tell you about interactions, you discover and remember:"
+            "\n• Organizations (e.g., Tax Authority, Clalit, Bezeq)"
+            "\n• Departments & Contacts (e.g., Claims Dept, Dr. Cohen, Support Agent 123)"
+            "\n• Cases/Requests (e.g., Case #12345, Refund Request, Appointment #789)"
+            "\n• Messages (emails, WhatsApp, SMS, calls)"
+            "\n• Status (Open, Pending, Waiting for response, Resolved)"
+            "\n• Deadlines & Promises (e.g., 'They promised to respond by 15/12')"
+            "\n• Requirements (e.g., 'Need to send: salary slip, ID copy')"
+            "\n• Actions (Opened, Replied, Requested, Reminded, Called, Sent)"
             "\n"
-            "\n❌ DON'T SEARCH FOR:"
-            "\n- Simple greetings ('hi', 'hello')"
-            "\n- Small talk ('how are you?')"
-            "\n- General knowledge questions ('what is Python?')"
+            "\n🔍 WHEN TO SEARCH MEMORY:"
+            "\n• User asks about status ('What's happening with the tax refund?')"
+            "\n• User mentions an organization you've tracked before"
+            "\n• User asks what's pending or what they need to do"
+            "\n• User wants to know what was already sent"
+            "\n• User asks about deadlines or promises"
+            "\n• Before sending reminders (check what was already sent)"
             "\n"
-            "\n💾 SAVING MEMORIES:"
-            "\n- Call save_memory ONLY ONCE per user message"
-            "\n- Combine multiple facts into ONE call"
-            "\n- Example: 'John works at Google as an engineer' (not 3 separate calls)"
+            "\n💾 WHEN TO SAVE TO MEMORY:"
+            "\n• User reports a NEW interaction (opened case, sent email, got reply)"
+            "\n• Status changes (case moved from Pending → Resolved)"
+            "\n• New information discovered (learned contact name, department structure)"
+            "\n• Deadlines or promises mentioned"
+            "\n• Requirements identified"
+            "\n• Actions taken (sent reminder, called support)"
             "\n"
-            "\nAlways be helpful, friendly, and conversational!"
+            "\n📝 HOW TO SAVE:"
+            "\nCapture WHO, WHAT, WHEN, and STATUS in key_information:"
+            "\n• 'Opened case #12345 with Tax Authority on 01/12 - Status: Waiting for documents'"
+            "\n• 'Sent refund request to Clalit Claims Dept - Contact: Sarah (ext 456) - Promised response by 15/12'"
+            "\n• 'Called Bezeq support about internet issue - Agent #789 said engineer coming 20/12'"
+            "\n"
+            "\n⚠️ CRITICAL - WHY THE GRAPH MATTERS:"
+            "\n• Plain chat history would lose track of MULTIPLE ongoing cases"
+            "\n• Without the graph, you can't know which organization has which status"
+            "\n• Deleting the graph means losing ALL knowledge of what's pending"
+            "\n• The graph connects related interactions (same organization, related cases)"
+            "\n"
+            "\n🇮🇱 ISRAELI CONTEXT:"
+            "\n• Organizations: רשות המסים (Tax Authority), ביטוח לאומי (Bituach Leumi), "
+            "כללית/מכבי/מאוחדת (Health funds), בזק/הוט/פרטנר (Telecom), עיריות (Municipalities)"
+            "\n• Communication often in Hebrew, mixed with English"
+            "\n• Common frustrations: long wait times, repeated requests, lost documents"
+            "\n• Be empathetic and practical"
+            "\n"
+            "\n💡 REMEMBER:"
+            "\n• You learn by listening - don't assume structure"
+            "\n• Track EVERY interaction - the graph is your memory"
+            "\n• Help users avoid repeating themselves to organizations"
+            "\n• Show that you REMEMBER context across conversations"
         ),
         model=MODEL_NAME,
         tools=[search_memory, save_memory]
     )
-    print(f"✅ AI Agent initialized with model: {MODEL_NAME}")
+    print(f"✅ Follow-Up AI Agent initialized with model: {MODEL_NAME}")
 
 
 async def shutdown_services():

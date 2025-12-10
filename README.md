@@ -54,32 +54,38 @@ cd greatminds-demo
 
 ## 📚 Demos Overview
 
-### Demo 1: Memory Graph with Graphiti
-**Personal assistant that remembers conversations using episodic memory**
+### Demo 1: Follow-Up AI Agent (Memory Graph)
+**Bureaucratic interaction tracker that learns domain dynamically through conversation**
+
+**Use Case:** Managing ongoing cases with Israeli government agencies and service providers (tax authority, insurance, healthcare, utilities) - tracking state, deadlines, promises, and requirements without predefined ontology.
 
 **Stack:**
-- Graphiti for episodic memory
+- Graphiti for dynamic episodic memory (learns structure from conversation)
 - FalkorDB as graph backend (port 6379)
-- OpenAI Agents library
+- OpenAI Agents library (GPT-4)
 - FastAPI server
 
 **Key Features:**
-- Semantic search across conversation history
-- Automatic entity and relationship extraction
-- User-isolated memory with ContextVar
-- Async memory operations with locking
+- Tracks multiple parallel cases across organizations
+- Learns domain structure dynamically (no fixed schema)
+- Maintains state: Open → Submitted → Resolved
+- Semantic search: "What am I waiting for?", "Show tax case status"
+- Temporal reasoning: deadlines, durations, sequences
+- Demonstrates WHY graph beats plain chat history
 
 **Files:**
 ```
 demos/01-memory-graph/
-├── server.py              # FastAPI + Agent initialization
+├── server.py                  # Follow-Up AI agent with bureaucratic instructions
 ├── tools/
-│   ├── memory_tools.py    # search_memory, save_memory
+│   ├── memory_tools.py        # search_memory, save_memory for case tracking
 │   └── __init__.py
-├── demo.py                # Interactive CLI client
-├── docker-compose.yml     # FalkorDB service
-├── requirements.txt       # openai-agents, graphiti-core, falkordb
-└── .env.example           # Configuration template
+├── demo.py                    # Interactive CLI client
+├── EXAMPLE_CONVERSATION.md    # Realistic Israeli bureaucracy example
+├── GRAPH_EVOLUTION.md         # Visual guide: how graph grows over time
+├── docker-compose.yml         # FalkorDB service
+├── requirements.txt           # openai-agents, graphiti-core, falkordb
+└── .env.example               # Configuration template
 ```
 
 **Start Demo:**
@@ -90,7 +96,13 @@ pip install -r requirements.txt
 cp .env.example .env  # Add OPENAI_API_KEY
 python server.py      # Terminal 1
 python demo.py        # Terminal 2
+
+# Try: "I opened case #12345 with Tax Authority for refund"
+# Try: "What's the status of my tax case?"
+# Try: "What am I waiting for right now?"
 ```
+
+**Key Insight:** Plain chat history can't track multiple ongoing cases. The memory graph provides structured state that persists across conversations. Delete the graph → lose all context.
 
 ---
 

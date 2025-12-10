@@ -6,8 +6,8 @@ services:
     image: falkordb/falkordb:latest
     container_name: memory-graph-db
     ports:
-      - "6379:6379"
-      - "3000:3000"
+      - "7379:6379"
+      - "7300:3000"
     volumes:
       - falkordb-data:/data
     restart: unless-stopped

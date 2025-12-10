@@ -3,7 +3,7 @@ openai-agents==0.6.2
 python-dotenv==1.0.1
 
 # Memory Graph with Graphiti
-graphiti-core==*
+graphiti-core==0.24.3
 falkordb==1.0.8
 
 # Knowledge Graph

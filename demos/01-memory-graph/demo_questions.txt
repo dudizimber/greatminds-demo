@@ -1,0 +1,25 @@
+# Demo Questions for Follow-Up AI Agent (Quick Demo - 5 questions)
+
+1. Hi, I opened a tax refund case with the Tax Authority last week, case number 2024-12345. They said I need to send a salary slip and ID copy by December 15th.
+
+2. I also opened a claim with Clalit for dental treatment. Case DR-789. And my Bezeq internet is down - ticket #INT-55678.
+
+3. What am I waiting for right now?
+
+4. Good news - I uploaded the tax documents. Got confirmation CONF-ABC123. What's my status now?
+
+5. [After FLUSHDB] What's the status of my tax refund?
+
+---
+
+## Demo Flow:
+
+**Q1-2:** Build graph with 3 cases (Tax Authority, Clalit, Bezeq)
+**Q3:** Test multi-case memory retrieval
+**Q4:** Update state + query
+**Q5:** Prove graph deletion breaks everything
+
+## Expected Result:
+
+✅ Q1-4: Agent tracks all cases, remembers details, shows status
+❌ Q5: Agent has no information (proves graph is essential)
