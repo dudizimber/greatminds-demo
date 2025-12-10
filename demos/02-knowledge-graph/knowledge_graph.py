@@ -1,8 +1,8 @@
 """
-Hospital Knowledge Graph using FalkorDB
+Identity Detection Knowledge Graph using FalkorDB
 
-This module creates a simplified hospital domain knowledge graph
-with procedures, dependencies, and resource requirements.
+This module creates a knowledge graph for detecting suspicious digital identities
+with profiles, emails, IPs, signals, and relationships between them.
 
 The ontology is defined in ontology.yaml and loaded at runtime.
 """
@@ -13,13 +13,13 @@ from pathlib import Path
 from typing import Dict, Any, List
 
 
-class HospitalKnowledgeGraph:
-    """Hospital domain knowledge graph using FalkorDB"""
+class IdentityKnowledgeGraph:
+    """Identity detection knowledge graph using FalkorDB"""
     
     def __init__(self, host: str = "localhost", port: int = 6379, ontology_path: str = "ontology.yaml"):
         """Initialize connection to FalkorDB and load ontology"""
         self.db = falkordb.FalkorDB(host=host, port=port)
-        self.graph = self.db.select_graph("hospital")
+        self.graph = self.db.select_graph("identity_detection")
         
         # Load ontology from YAML file
         ontology_file = Path(__file__).parent / ontology_path
@@ -34,88 +34,144 @@ class HospitalKnowledgeGraph:
         # Clear existing data
         self.graph.query("MATCH (n) DETACH DELETE n")
         
-        # Create Procedures
-        for proc in self.ontology['entities']['procedures']:
+        # Create Profiles
+        for profile in self.ontology['entities']['profiles']:
             self.graph.query(
                 """
-                CREATE (p:Procedure {
+                CREATE (p:Profile {
                     id: $id,
-                    name: $name,
-                    duration: $duration,
-                    priority: $priority
+                    display_name: $display_name,
+                    created_date: $created_date,
+                    post_count: $post_count,
+                    risk_score: $risk_score
                 })
                 """,
                 {
-                    "id": proc['id'],
-                    "name": proc['name'],
-                    "duration": proc['duration'],
-                    "priority": proc['priority']
+                    "id": profile['id'],
+                    "display_name": profile['display_name'],
+                    "created_date": profile['created_date'],
+                    "post_count": profile['post_count'],
+                    "risk_score": profile['risk_score']
                 }
             )
         
-        # Create Staff Roles
-        for staff in self.ontology['entities']['staff_roles']:
+        # Create Emails
+        for email in self.ontology['entities']['emails']:
             self.graph.query(
-                "CREATE (s:StaffRole {id: $id, name: $name})",
-                {"id": staff['id'], "name": staff['name']}
+                "CREATE (e:Email {id: $id, domain: $domain, disposable: $disposable})",
+                {"id": email['id'], "domain": email['domain'], "disposable": email['disposable']}
             )
         
-        # Create Rooms
-        for room in self.ontology['entities']['rooms']:
+        # Create Usernames
+        for username in self.ontology['entities']['usernames']:
             self.graph.query(
-                "CREATE (r:Room {id: $id, name: $name})",
-                {"id": room['id'], "name": room['name']}
+                "CREATE (u:Username {id: $id, pattern: $pattern})",
+                {"id": username['id'], "pattern": username['pattern']}
             )
         
-        # Create Equipment
-        for equip in self.ontology['entities']['equipment']:
+        # Create IPs
+        for ip in self.ontology['entities']['ips']:
             self.graph.query(
-                "CREATE (e:Equipment {id: $id, name: $name})",
-                {"id": equip['id'], "name": equip['name']}
+                "CREATE (ip:IP {id: $id, country: $country, is_vpn: $is_vpn})",
+                {"id": ip['id'], "country": ip['country'], "is_vpn": ip['is_vpn']}
             )
         
-        # Create Dependencies
-        for dep in self.ontology['relationships']['dependencies']:
+        # Create Platforms
+        for platform in self.ontology['entities']['platforms']:
+            self.graph.query(
+                "CREATE (pl:Platform {id: $id, name: $name})",
+                {"id": platform['id'], "name": platform['name']}
+            )
+        
+        # Create Signals
+        for signal in self.ontology['entities']['signals']:
+            self.graph.query(
+                "CREATE (s:Signal {id: $id, type: $type, severity: $severity})",
+                {"id": signal['id'], "type": signal['type'], "severity": signal['severity']}
+            )
+        
+        # Create Clusters
+        for cluster in self.ontology['entities']['clusters']:
+            self.graph.query(
+                "CREATE (c:Cluster {id: $id, name: $name, size: $size, risk_level: $risk_level})",
+                {"id": cluster['id'], "name": cluster['name'], "size": cluster['size'], "risk_level": cluster['risk_level']}
+            )
+        
+        # Create USES_EMAIL relationships
+        for rel in self.ontology['relationships']['uses_email']:
             self.graph.query(
                 """
-                MATCH (d:Procedure {id: $source})
-                MATCH (p:Procedure {id: $target})
-                CREATE (d)-[:DEPENDS_ON]->(p)
+                MATCH (p:Profile {id: $profile})
+                MATCH (e:Email {id: $email})
+                CREATE (p)-[:USES_EMAIL]->(e)
                 """,
-                {"source": dep['source'], "target": dep['target']}
+                {"profile": rel['profile'], "email": rel['email']}
             )
         
-        # Create Staff Requirements
-        for req in self.ontology['relationships']['staff_requirements']:
+        # Create USES_USERNAME relationships
+        for rel in self.ontology['relationships']['uses_username']:
             self.graph.query(
                 """
-                MATCH (p:Procedure {id: $procedure})
-                MATCH (s:StaffRole {id: $staff})
-                CREATE (p)-[:REQUIRES_STAFF]->(s)
+                MATCH (p:Profile {id: $profile})
+                MATCH (u:Username {id: $username})
+                CREATE (p)-[:USES_USERNAME]->(u)
                 """,
-                {"procedure": req['procedure'], "staff": req['staff']}
+                {"profile": rel['profile'], "username": rel['username']}
             )
         
-        # Create Room Requirements
-        for req in self.ontology['relationships']['room_requirements']:
+        # Create SHARES_IP relationships
+        for rel in self.ontology['relationships']['shares_ip']:
             self.graph.query(
                 """
-                MATCH (p:Procedure {id: $procedure})
-                MATCH (r:Room {id: $room})
-                CREATE (p)-[:REQUIRES_ROOM]->(r)
+                MATCH (p:Profile {id: $profile})
+                MATCH (ip:IP {id: $ip})
+                CREATE (p)-[:SHARES_IP]->(ip)
                 """,
-                {"procedure": req['procedure'], "room": req['room']}
+                {"profile": rel['profile'], "ip": rel['ip']}
             )
         
-        # Create Equipment Requirements
-        for req in self.ontology['relationships']['equipment_requirements']:
+        # Create APPEARS_ON relationships
+        for rel in self.ontology['relationships']['appears_on']:
             self.graph.query(
                 """
-                MATCH (p:Procedure {id: $procedure})
-                MATCH (e:Equipment {id: $equipment})
-                CREATE (p)-[:REQUIRES_EQUIPMENT]->(e)
+                MATCH (p:Profile {id: $profile})
+                MATCH (pl:Platform {id: $platform})
+                CREATE (p)-[:APPEARS_ON]->(pl)
                 """,
-                {"procedure": req['procedure'], "equipment": req['equipment']}
+                {"profile": rel['profile'], "platform": rel['platform']}
+            )
+        
+        # Create FLAGGED_AS relationships
+        for rel in self.ontology['relationships']['flagged_as']:
+            self.graph.query(
+                """
+                MATCH (p:Profile {id: $profile})
+                MATCH (s:Signal {id: $signal})
+                CREATE (p)-[:FLAGGED_AS]->(s)
+                """,
+                {"profile": rel['profile'], "signal": rel['signal']}
+            )
+        
+        # Create BELONGS_TO relationships
+        for rel in self.ontology['relationships']['belongs_to']:
+            self.graph.query(
+                """
+                MATCH (p:Profile {id: $profile})
+                MATCH (c:Cluster {id: $cluster})
+                CREATE (p)-[:BELONGS_TO]->(c)
+                """,
+                {"profile": rel['profile'], "cluster": rel['cluster']}
+            )
+        
+        # Create CONNECTED_TO relationships
+        for rel in self.ontology['relationships']['connected_to']:
+            self.graph.query(
+                """
+                MATCH (p1:Profile {id: $source})
+                MATCH (p2:Profile {id: $target})
+                CREATE (p1)-[:CONNECTED_TO]->(p2)
+                """,
+                {"source": rel['source'], "target": rel['target']}
             )
     
     def get_ontology_schema(self) -> str:
@@ -125,7 +181,7 @@ class HospitalKnowledgeGraph:
         Returns a string describing the graph structure that can be used
         to generate Cypher queries. Generated from the loaded ontology.
         """
-        schema_parts = ["HOSPITAL KNOWLEDGE GRAPH ONTOLOGY\n"]
+        schema_parts = ["IDENTITY DETECTION KNOWLEDGE GRAPH ONTOLOGY\n"]
         
         # Node Types
         schema_parts.append("Node Types:")
@@ -141,21 +197,27 @@ class HospitalKnowledgeGraph:
             )
         
         # Available Entities
-        schema_parts.append("\nAvailable Procedures:")
-        for proc in self.ontology['entities']['procedures']:
-            schema_parts.append(f"- {proc['id']} ({proc['name']})")
+        schema_parts.append("\nAvailable Profiles:")
+        for profile in self.ontology['entities']['profiles']:
+            schema_parts.append(f"- {profile['id']}: {profile['display_name']} (risk: {profile['risk_score']})")
         
-        schema_parts.append("\nAvailable Staff Roles:")
-        for staff in self.ontology['entities']['staff_roles']:
-            schema_parts.append(f"- {staff['id']} ({staff['name']})")
+        schema_parts.append("\nAvailable Emails:")
+        for email in self.ontology['entities']['emails']:
+            disposable_str = "disposable" if email['disposable'] else "legitimate"
+            schema_parts.append(f"- {email['id']} ({disposable_str})")
         
-        schema_parts.append("\nAvailable Rooms:")
-        for room in self.ontology['entities']['rooms']:
-            schema_parts.append(f"- {room['id']} ({room['name']})")
+        schema_parts.append("\nAvailable IPs:")
+        for ip in self.ontology['entities']['ips']:
+            vpn_str = "VPN" if ip['is_vpn'] else "direct"
+            schema_parts.append(f"- {ip['id']} ({ip['country']}, {vpn_str})")
         
-        schema_parts.append("\nAvailable Equipment:")
-        for equip in self.ontology['entities']['equipment']:
-            schema_parts.append(f"- {equip['id']} ({equip['name']})")
+        schema_parts.append("\nAvailable Signals:")
+        for signal in self.ontology['entities']['signals']:
+            schema_parts.append(f"- {signal['id']}: {signal['type']} ({signal['severity']} severity)")
+        
+        schema_parts.append("\nAvailable Clusters:")
+        for cluster in self.ontology['entities']['clusters']:
+            schema_parts.append(f"- {cluster['id']}: {cluster['name']} (size: {cluster['size']}, risk: {cluster['risk_level']})")
         
         # Example Queries
         schema_parts.append("\nExample Queries:")
@@ -239,9 +301,9 @@ class HospitalKnowledgeGraph:
 # Singleton instance
 _kg_instance = None
 
-def get_knowledge_graph() -> HospitalKnowledgeGraph:
+def get_knowledge_graph() -> IdentityKnowledgeGraph:
     """Get or create the knowledge graph instance"""
     global _kg_instance
     if _kg_instance is None:
-        _kg_instance = HospitalKnowledgeGraph()
+        _kg_instance = IdentityKnowledgeGraph()
     return _kg_instance

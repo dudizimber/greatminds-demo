@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Knowledge Graph Demo - Server with agents library
-Uses FalkorDB for structured domain knowledge
+Identity Detection Demo - Server with agents library
+Uses FalkorDB for detecting suspicious digital identities
 """
 import os
 from typing import List, Dict, Optional
+from dotenv import load_dotenv
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +13,10 @@ from pydantic import BaseModel
 import uvicorn
 
 from agents import Agent
-from knowledge_graph import HospitalKnowledgeGraph
+from knowledge_graph import IdentityKnowledgeGraph
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Import tools
 from tools import get_ontology_schema, execute_cypher_query
@@ -21,7 +25,7 @@ import tools.kg_tools as kg_tools
 # Configuration from environment variables
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 FALKORDB_HOST = os.getenv("FALKORDB_HOST", "localhost")
-FALKORDB_PORT = int(os.getenv("FALKORDB_PORT", "6379"))
+FALKORDB_PORT = int(os.getenv("FALKORDB_PORT", "6380"))
 MODEL_NAME = os.getenv("MODEL_NAME", "gpt-4o")
 
 # Global instances
@@ -38,12 +42,12 @@ async def initialize_services():
     
     try:
         # Initialize Knowledge Graph
-        kg_tools.kg_instance = HospitalKnowledgeGraph(
+        kg_tools.kg_instance = IdentityKnowledgeGraph(
             host=FALKORDB_HOST,
             port=FALKORDB_PORT
         )
         print(f"✅ Connected to FalkorDB at {FALKORDB_HOST}:{FALKORDB_PORT}")
-        print(f"✅ Hospital knowledge graph initialized")
+        print(f"✅ Identity detection knowledge graph initialized")
         
     except Exception as e:
         print(f"⚠️ Warning: Could not connect to FalkorDB: {e}")
@@ -55,15 +59,16 @@ async def initialize_services():
         raise ValueError("OPENAI_API_KEY environment variable is required")
     
     agent_instance = Agent(
-        name="Hospital Knowledge Assistant",
+        name="Identity Detection Assistant",
         instructions=(
-            "You are a helpful assistant with access to a hospital knowledge graph. "
-            "\n\n🏥 YOUR APPROACH - TWO-STEP PROCESS:"
+            "You are an expert assistant specialized in detecting suspicious digital identities using a knowledge graph. "
+            "Your role is to analyze relationships between profiles, emails, IPs, and behavioral signals to identify coordinated networks and fraud."
+            "\n\n🔍 YOUR APPROACH - TWO-STEP PROCESS:"
             "\n"
             "\nSTEP 1: Get Ontology Schema"
             "\n- ALWAYS call get_ontology_schema() FIRST"
             "\n- This returns the graph structure, node types, relationships, and example queries"
-            "\n- Study the schema to understand how to query the graph"
+            "\n- Study the schema to understand available profiles, signals, and relationships"
             "\n"
             "\nSTEP 2: Generate and Execute Cypher Query"
             "\n- Based on the ontology and user's question, generate a valid Cypher query"
@@ -71,22 +76,28 @@ async def initialize_services():
             "\n- Call execute_cypher_query() with your generated query"
             "\n- The results will be returned as structured data"
             "\n"
-            "\nSTEP 3: Format Response"
-            "\n- Use the query results as context to answer the user's question"
-            "\n- Explain the answer clearly and naturally"
-            "\n- Reference specific facts from the graph results"
+            "\nSTEP 3: Explain Findings with Context"
+            "\n- Use the query results to explain WHY a profile or cluster looks suspicious"
+            "\n- Highlight specific patterns: shared IPs, disposable emails, coordinated behavior"
+            "\n- Provide risk context based on the graph relationships"
+            "\n- Explain what would be impossible to detect WITHOUT the graph structure"
             "\n"
-            "\n📝 QUERY EXAMPLES FROM SCHEMA:"
-            "\n- Dependencies: MATCH (p:Procedure {id: 'Surgery'})-[:DEPENDS_ON]->(prereq:Procedure) RETURN prereq.name"
-            "\n- Requirements: MATCH (p:Procedure {id: 'CTScan'})-[:REQUIRES_STAFF]->(staff:StaffRole) RETURN staff.name"
-            "\n- Impact: MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: 'OR'}) WITH p MATCH (dep:Procedure)-[:DEPENDS_ON*]->(p) RETURN DISTINCT dep.name"
+            "\n📝 COMMON QUERY PATTERNS:"
+            "\n- Shared resources: MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile) WHERE p1.id < p2.id RETURN p1, p2, e"
+            "\n- Suspicious signals: MATCH (p:Profile {id: 'profile_001'})-[:FLAGGED_AS]->(s:Signal) RETURN s.type, s.severity"
+            "\n- Coordinated networks: MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile), (p1)-[:SHARES_IP]->(ip:IP)<-[:SHARES_IP]-(p2) RETURN p1, p2, e, ip"
+            "\n- Cluster analysis: MATCH (p:Profile)-[:BELONGS_TO]->(c:Cluster) RETURN c.name, COUNT(p) as size, AVG(p.risk_score) as avg_risk"
             "\n"
             "\n⚠️ IMPORTANT:"
-            "\n- Use single quotes in Cypher queries (e.g., {id: 'Surgery'} not {id: \"Surgery\"})"
-            "\n- Check procedure IDs in schema (e.g., 'Surgery', 'CTScan', 'PreOpAssessment', 'BloodWork', 'PostOpCare')"
+            "\n- Use single quotes in Cypher queries (e.g., {id: 'profile_001'} not {id: \"profile_001\"})"
+            "\n- Check profile IDs in schema (e.g., 'profile_001', 'profile_002', etc.)"
             "\n- Be precise with node labels and relationship types"
+            "\n- Always EXPLAIN the reasoning - not just report data"
+            "\n- Emphasize what the graph reveals that simple keyword search cannot"
             "\n"
-            "\nBe helpful, clear, and precise!"
+            "\n🎯 YOUR GOAL:"
+            "\nDemonstrate how graph-based reasoning enables detection of sophisticated fraud patterns"
+            "\nthat would be invisible without understanding the relationships between entities."
         ),
         model=MODEL_NAME,
         tools=[get_ontology_schema, execute_cypher_query]
@@ -106,8 +117,8 @@ async def shutdown_services():
 # ============================================================================
 
 app = FastAPI(
-    title="Hospital Knowledge Graph Demo",
-    description="Query hospital procedures using structured knowledge graph",
+    title="Identity Detection Knowledge Graph Demo",
+    description="Analyze suspicious digital identities using graph-based reasoning",
     version="1.0.0"
 )
 
@@ -138,7 +149,7 @@ class QueryResponse(BaseModel):
 @app.on_event("startup")
 async def startup_event():
     """Initialize services on startup"""
-    print("🚀 Starting Hospital Knowledge Graph Demo...")
+    print("🚀 Starting Identity Detection Knowledge Graph Demo...")
     await initialize_services()
     print("✅ Server ready!")
 
@@ -153,15 +164,15 @@ async def shutdown_event():
 async def root():
     """Health check endpoint"""
     return {
-        "service": "Hospital Knowledge Graph Demo",
+        "service": "Identity Detection Knowledge Graph Demo",
         "status": "healthy",
         "falkordb_connected": kg_tools.kg_instance is not None,
         "agent_ready": agent_instance is not None,
         "example_questions": [
-            "What must happen before surgery?",
-            "What does a CT scan require?",
-            "What will be blocked if the operating room is unavailable?",
-            "List all procedures"
+            "Which profiles share the same email address?",
+            "Show me profiles using disposable emails",
+            "What suspicious signals does profile_001 have?",
+            "Find coordinated profiles that share both email and IP"
         ]
     }
 
@@ -222,7 +233,7 @@ async def query(request: QueryRequest):
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("Hospital Knowledge Graph Demo Server")
+    print("Identity Detection Knowledge Graph Demo Server")
     print("=" * 60)
     print(f"FalkorDB: {FALKORDB_HOST}:{FALKORDB_PORT}")
     print(f"Model: {MODEL_NAME}")

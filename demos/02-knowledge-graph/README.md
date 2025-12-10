@@ -1,48 +1,77 @@
-# Demo 02: Knowledge Graph with FalkorDB
+# Demo 02: Identity Detection with Knowledge Graphs
 
 ## 🎯 Overview
 
-This demo shows how **knowledge graphs enable precise, structured reasoning** by encoding domain rules as explicit relationships in a graph database (FalkorDB).
+This demo shows how **knowledge graphs enable detection of sophisticated fraud patterns** by modeling relationships between digital identities, enabling cross-entity reasoning that would be impossible with simple keyword matching or isolated data analysis.
 
-Unlike prompt-based systems, this approach:
-- ✅ **Guarantees consistency** - Same query, same answer
-- ✅ **Provides provenance** - Every answer traces back to graph structure
-- ✅ **Enables complex reasoning** - Graph traversal for dependencies and impact analysis
-- ✅ **Scales efficiently** - Query performance independent of domain size
+Unlike prompt-based or rule-based systems, this approach:
+- ✅ **Reveals hidden connections** - Profiles sharing emails, IPs, or behavioral patterns
+- ✅ **Provides explainability** - Every conclusion traces back to graph relationships
+- ✅ **Enables pattern detection** - Coordinated networks, bot clusters, fraud rings
+- ✅ **Scales to large networks** - Graph traversal handles millions of relationships efficiently
 
-**Use Case:** Medical knowledge query system where an agent generates and executes Cypher queries to answer questions about hospital procedures.
+**Use Case:** Suspicious identity detection system where an agent analyzes OSINT signals to identify coordinated bot networks, disposable email usage, VPN-based coordination, and abnormal behavior patterns.
 
 ---
 
-## 🏥 Hospital Domain
+## 🔍 Identity Detection Domain
 
-The demo models a hospital's procedure workflow:
+The demo models digital identity traces across platforms:
 
-**Procedures**: Surgery, CT Scan, Blood Work, Pre-op Assessment, Post-op Care, MRI
+**Entities**:
+- **Profiles**: User accounts with display names, creation dates, post counts, and risk scores
+- **Emails**: Email addresses (disposable vs legitimate domains)
+- **Usernames**: Username patterns (sequential, random, normal)
+- **IPs**: IP addresses (VPN/proxy detection, geolocation)
+- **Platforms**: Social media platforms (Twitter, Reddit, Facebook)
+- **Signals**: Suspicious behavior indicators (coordinated posting, rapid account creation)
+- **Clusters**: Groups of related suspicious profiles
 
 **Relationships**:
-- **Dependencies:** What must happen before (Surgery depends on CT Scan, Blood Work, Pre-op Assessment)
-- **Requirements:** What's needed (Surgery requires Surgeon, Anesthesiologist, Operating Room, Surgical Tools)
-- **Impact:** What gets blocked when resources unavailable
+- **USES_EMAIL** → Profile is associated with an email
+- **SHARES_IP** → Profile accessed from this IP
+- **FLAGGED_AS** → Profile exhibits suspicious signal
+- **BELONGS_TO** → Profile belongs to coordinated cluster
+- **CONNECTED_TO** → Direct connection between profiles
+- **APPEARS_ON** → Profile exists on platform
 
 **Ontology defined in `ontology.yaml`:**
 ```yaml
 entities:
-  procedures: [Surgery, CTScan, BloodWork, ...]
-  staff_roles: [Surgeon, Anesthesiologist, ...]
-  rooms: [OperatingRoom, CTRoom, ...]
-  equipment: [SurgicalTools, CTScanner, ...]
+  profiles: [profile_001 (john_smith_2024), profile_002 (john_smith_2025), ...]
+  emails: [tempmail001@tempmail.com (disposable), mike.johnson@gmail.com (legitimate), ...]
+  ips: [185.220.101.45 (VPN, Netherlands), 192.168.1.100 (direct, USA), ...]
+  signals: [coordinated_posting (Critical), disposable_email_usage (Medium), ...]
+  clusters: [cluster_alpha (3 profiles, Critical risk), ...]
 
 relationships:
-  dependencies: [Surgery → CTScan, Surgery → BloodWork, ...]
-  staff_requirements: [Surgery → Surgeon, ...]
-  room_requirements: [Surgery → OperatingRoom, ...]
-  equipment_requirements: [CTScan → CTScanner, ...]
+  uses_email: [profile_001 → tempmail001@tempmail.com, profile_002 → tempmail001@tempmail.com, ...]
+  shares_ip: [profile_001 → 185.220.101.45, profile_002 → 185.220.101.45, ...]
+  flagged_as: [profile_001 → coordinated_posting, profile_001 → vpn_access, ...]
+  belongs_to: [profile_001 → cluster_alpha, profile_002 → cluster_alpha, ...]
 ```
 
 ---
 
 ## 🚀 Quick Start
+
+### Option A: Automated Setup (Recommended)
+
+```bash
+cd demos/02-knowledge-graph
+
+# Edit .env if needed (or script will copy .env.example)
+./start.sh
+```
+
+The script will:
+- ✅ Check for `.env` file and create it from `.env.example` if needed
+- ✅ Start FalkorDB with Docker Compose (ports 6380, 7301)
+- ✅ Install Python dependencies
+- ✅ Start the server in the background
+- ✅ Launch the interactive CLI demo
+
+### Option B: Manual Setup
 
 ### 1. Start FalkorDB
 
@@ -50,8 +79,8 @@ relationships:
 # Using Docker Compose (recommended)
 docker-compose up -d
 
-# Or directly with Docker
-docker run -p 6379:6379 falkordb/falkordb:latest
+# FalkorDB runs on port 6380 (Redis) and 7301 (Browser UI)
+# Different from demo-01 to avoid conflicts
 ```
 
 ### 2. Install Dependencies
@@ -84,33 +113,42 @@ python demo.py
 ```
 
 Try asking:
-- "What must happen before surgery?"
-- "What does a CT scan require?"
-- "What will be blocked if the operating room is unavailable?"
-- "List all procedures"
+- "Which profiles share the same email address?"
+- "Show me profiles using disposable emails"
+- "What suspicious signals does profile_001 have?"
+- "Find coordinated profiles that share both email and IP"
+- "Show me all profiles in cluster_alpha"
+- "Which profiles are using VPNs and flagged for coordinated posting?"
 
 ### 6. Or Query via HTTP
 
 ```bash
 curl -X POST http://localhost:8001/query \
   -H "Content-Type: application/json" \
-  -d '{"question": "What must happen before surgery?"}'
+  -d '{"question": "Which profiles share the same email address?"}'
 ```
 
 Visit `http://localhost:8001/docs` for interactive API documentation.
+
+**Ports Used:**
+- `6380` - FalkorDB Redis interface (different from demo-01's 6379)
+- `7301` - FalkorDB Browser UI (different from demo-01's 7300)
+- `8001` - API Server
 
 ## 📂 Files
 
 ```
 02-knowledge-graph/
-├── ontology.yaml            # Hospital domain ontology definition
+├── ontology.yaml            # Identity detection ontology definition
 ├── knowledge_graph.py       # FalkorDB graph loader and query executor
 ├── server.py                # FastAPI server using agents library
 ├── demo.py                  # Interactive CLI client
-├── tools/                   # Agent tools (like Demo 1)
+├── start.sh                 # Automated startup script
+├── demo_questions.txt       # Example questions for the demo
+├── tools/                   # Agent tools
 │   ├── __init__.py
 │   └── kg_tools.py          # Knowledge graph query tools
-├── docker-compose.yml       # FalkorDB service definition
+├── docker-compose.yml       # FalkorDB service definition (ports 6380, 7301)
 ├── requirements.txt         # Python dependencies (agents, pyyaml)
 └── .env.example             # Environment variables template
 ```
@@ -121,15 +159,15 @@ Visit `http://localhost:8001/docs` for interactive API documentation.
 
 ### 1. Ontology Loading
 
-The `HospitalKnowledgeGraph` class loads the ontology from YAML and builds the FalkorDB graph:
+The `IdentityKnowledgeGraph` class loads the ontology from YAML and builds the FalkorDB graph:
 
 ```python
-class HospitalKnowledgeGraph:
+class IdentityKnowledgeGraph:
     def __init__(self, host="localhost", port=6379):
-        self.graph = FalkorDB(host=host, port=port).select_graph("hospital")
-        self._load_ontology()
+        self.graph = FalkorDB(host=host, port=port).select_graph("identity_detection")
+        self._populate_graph()
     
-    def _load_ontology(self):
+    def _populate_graph(self):
         with open("ontology.yaml") as f:
             ontology = yaml.safe_load(f)
         # Create nodes and relationships in FalkorDB
@@ -141,14 +179,18 @@ The graph uses **Cypher** (graph query language) with nodes and relationships:
 
 ```cypher
 # Nodes
-(p:Procedure {id: "Surgery", name: "Surgery", duration: 180, priority: "Critical"})
-(s:StaffRole {id: "Surgeon", name: "Surgeon"})
-(r:Room {id: "OR", name: "Operating Room"})
+(p:Profile {id: "profile_001", display_name: "john_smith_2024", risk_score: 85.5})
+(e:Email {id: "tempmail001@tempmail.com", disposable: true})
+(ip:IP {id: "185.220.101.45", country: "Netherlands", is_vpn: true})
+(s:Signal {id: "coordinated_posting", severity: "Critical"})
+(c:Cluster {id: "cluster_alpha", name: "Coordinated Network Alpha", size: 3})
 
 # Relationships
-(Surgery)-[:DEPENDS_ON]->(CTScan)
-(Surgery)-[:REQUIRES_STAFF]->(Surgeon)
-(Surgery)-[:REQUIRES_ROOM]->(OR)
+(profile_001)-[:USES_EMAIL]->(tempmail001@tempmail.com)
+(profile_001)-[:SHARES_IP]->(185.220.101.45)
+(profile_001)-[:FLAGGED_AS]->(coordinated_posting)
+(profile_001)-[:BELONGS_TO]->(cluster_alpha)
+(profile_001)-[:CONNECTED_TO]->(profile_002)
 ```
 
 ### 3. Agent with Two-Step Query Process
@@ -161,8 +203,8 @@ This demo uses a **two-step approach** for querying the knowledge graph:
 def get_ontology_schema() -> str:
     """
     Returns the complete knowledge graph schema including:
-    - All node types (Procedures, StaffRoles, Rooms, Equipment)
-    - All relationship types (DEPENDS_ON, REQUIRES_STAFF, etc.)
+    - All node types (Profile, Email, Username, IP, Platform, Signal, Cluster)
+    - All relationship types (USES_EMAIL, SHARES_IP, FLAGGED_AS, BELONGS_TO, CONNECTED_TO)
     - Example Cypher queries
     - Property information
     """
@@ -181,16 +223,17 @@ def execute_cypher_query(cypher_query: str) -> str:
 ```
 
 **Agent Workflow:**
-1. User asks: "What must happen before surgery?"
+1. User asks: "Which profiles share the same email address?"
 2. Agent calls `get_ontology_schema()` to understand graph structure
 3. Agent generates Cypher query:
    ```cypher
-   MATCH (p:Procedure {id: 'Surgery'})-[:DEPENDS_ON]->(prereq:Procedure)
-   RETURN prereq.name
+   MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile)
+   WHERE p1.id < p2.id
+   RETURN p1.display_name, p2.display_name, e.id, e.disposable
    ```
 4. Agent calls `execute_cypher_query(query)`
-5. Agent receives results: `["CT Scan", "Blood Work", "Pre-op Assessment"]`
-6. Agent formats natural language response
+5. Agent receives results showing profiles sharing emails with disposable status
+6. Agent explains WHY this is suspicious: "These profiles share a disposable email and were created within 24 hours..."
 
 **Why Two Steps?**
 - ✅ Agent generates queries dynamically based on schema (no hardcoded templates)
@@ -201,76 +244,106 @@ def execute_cypher_query(cypher_query: str) -> str:
 
 ### 4. Query Examples
 
-**Dependencies**:
+**Find Profiles Sharing Resources**:
 ```cypher
-MATCH (p:Procedure {id: $proc})-[:DEPENDS_ON]->(prereq:Procedure)
-RETURN prereq.name
+# Profiles sharing same email
+MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile)
+WHERE p1.id < p2.id
+RETURN p1.display_name, p2.display_name, e.id, e.disposable
+
+# Profiles sharing same IP
+MATCH (p1:Profile)-[:SHARES_IP]->(ip:IP)<-[:SHARES_IP]-(p2:Profile)
+WHERE p1.id < p2.id
+RETURN p1.display_name, p2.display_name, ip.id, ip.is_vpn
 ```
 
-**Requirements**:
+**Detect Coordination Patterns**:
 ```cypher
-MATCH (p:Procedure {id: $proc})
-OPTIONAL MATCH (p)-[:REQUIRES_STAFF]->(staff:StaffRole)
-OPTIONAL MATCH (p)-[:REQUIRES_ROOM]->(room:Room)
-OPTIONAL MATCH (p)-[:REQUIRES_EQUIPMENT]->(equip:Equipment)
-RETURN collect(staff.name), collect(room.name), collect(equip.name)
+# Profiles sharing BOTH email AND IP (strong coordination signal)
+MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile),
+      (p1)-[:SHARES_IP]->(ip:IP)<-[:SHARES_IP]-(p2)
+WHERE p1.id < p2.id
+RETURN p1.display_name, p2.display_name, e.id, ip.id
 ```
 
-**Impact Analysis** (cascading):
+**Analyze Suspicious Signals**:
 ```cypher
-# Direct impact
-MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: $room})
-RETURN p
-
-# Indirect impact (depends on blocked procedures)
-MATCH (dependent:Procedure)-[:DEPENDS_ON*]->(blocked:Procedure {id: $proc})
-RETURN DISTINCT dependent
+# Profiles with multiple high-severity signals
+MATCH (p:Profile)-[:FLAGGED_AS]->(s:Signal)
+WITH p, COUNT(s) as signal_count, COLLECT(s.id) as signals
+WHERE signal_count >= 3
+RETURN p.display_name, p.risk_score, signal_count, signals
+ORDER BY p.risk_score DESC
 ```
 
-## 💡 Key Advantages
+**Cluster Analysis**:
+```cypher
+# Profiles in high-risk clusters
+MATCH (p:Profile)-[:BELONGS_TO]->(c:Cluster)
+WHERE c.risk_level = 'Critical'
+RETURN c.name, COLLECT(p.display_name) as members, AVG(p.risk_score) as avg_risk
+```
 
-| Aspect | LLM Only | Knowledge Graph |
-|--------|----------|-----------------|
-| **Consistency** | Varies by prompt | Guaranteed |
-| **Reasoning** | Probabilistic | Deterministic |
-| **Explainability** | "Model said so" | "This relationship exists" |
-| **Complex queries** | Limited | Graph traversal |
-| **Updates** | Retrain/re-prompt | Update graph |
+## 💡 Key Advantages Over Keyword Search
+
+| Aspect | Keyword Search | Knowledge Graph |
+|--------|----------------|-----------------|
+| **Pattern Detection** | Misses cross-entity patterns | Reveals hidden connections |
+| **Explainability** | "Keyword matched" | "Shares email AND IP from same VPN" |
+| **Coordination** | Cannot detect | Graph traversal finds networks |
+| **Risk Assessment** | Isolated signals | Aggregated relationship analysis |
+| **False Positives** | High (isolated matches) | Low (requires multiple connections) |
+
+**What the Graph Reveals That Keyword Search Cannot:**
+- 🔗 Profiles sharing disposable emails created within 24 hours
+- 🌐 Coordinated VPN usage across multiple accounts
+- 📊 Clusters of accounts with identical posting patterns
+- 🎯 Indirect connections through shared resources (email → IP → platform)
+- ⚠️ Risk amplification when multiple weak signals combine
 
 ## 🎓 Key Takeaways
 
-1. **Structure beats text** - Encoding domain rules as relationships enables precise reasoning
-2. **Tools are key** - Agents need access to structured data, not just prompts
-3. **Graph traversal** - Complex queries (dependencies, impact) solved with simple graph patterns
-4. **Hybrid approach** - LLM for natural language understanding + Graph for reasoning
+1. **Relationships reveal fraud** - Cross-entity patterns (shared emails, IPs, behavior) expose coordination
+2. **Graph-based explainability** - Every conclusion traces to explicit relationships, not black-box scoring
+3. **Static ontology, dynamic queries** - Pre-defined structure enables real-time pattern detection
+4. **Agent generates queries** - No hardcoded rules; agent reasons about graph structure
+5. **Without the graph = blind** - Remove relationships, and the agent cannot detect sophisticated patterns
 
 ## 🛠️ Extending the Knowledge Graph
 
 The ontology is defined in `ontology.yaml`. To add new entities or relationships:
 
 ```yaml
-# Add a new procedure
+# Add a new suspicious profile
 entities:
-  procedures:
-    - id: MRI
-      name: MRI Scan
-      duration: 60
-      priority: High
+  profiles:
+    - id: profile_007
+      display_name: suspicious_bot_123
+      created_date: "2024-12-10"
+      post_count: 450
+      risk_score: 92.0
 
-# Add a dependency
+# Add new signal types
+  signals:
+    - id: image_hash_duplication
+      type: content
+      severity: Critical
+
+# Connect profile to resources and signals
 relationships:
-  dependencies:
-    - source: Surgery
-      target: MRI
-
-# Add resource requirements
-  staff_requirements:
-    - procedure: MRI
-      staff: Radiologist
+  uses_email:
+    - profile: profile_007
+      email: random8492@guerrillamail.com
   
-  room_requirements:
-    - procedure: MRI
-      room: CTRoom  # or add a new room
+  shares_ip:
+    - profile: profile_007
+      ip: 185.220.101.46
+  
+  flagged_as:
+    - profile: profile_007
+      signal: image_hash_duplication
+    - profile: profile_007
+      signal: coordinated_posting
 ```
 
 After modifying `ontology.yaml`, restart the server to reload the ontology.
@@ -307,10 +380,11 @@ This demo follows the same pattern as Demo 01:
 
 **Key Differences:**
 - **Demo 01:** Memory graphs with Graphiti (temporal, conversational memory)
-- **Demo 02:** Knowledge graphs with FalkorDB (structured domain knowledge)
-- **Demo 02:** Two-step query process (schema → query → results as context)
+- **Demo 02:** Knowledge graphs with FalkorDB (static ontology, cross-entity reasoning)
+- **Demo 02:** Two-step query process (schema → query → explainable results)
 - **Demo 01:** Async tools with ContextVar and locking
 - **Demo 02:** Sync tools (Cypher execution doesn't need async)
+- **Demo 02:** Emphasis on explainability: WHY a profile is suspicious, not just that it is
 
 ---
 
@@ -318,9 +392,9 @@ This demo follows the same pattern as Demo 01:
 
 In **Demo 03: Multi-Agent System**, you'll see how to combine:
 - Memory graphs (Demo 01) - Session tracking and conversation history
-- Knowledge graphs (Demo 02) - Domain expertise and solutions
+- Knowledge graphs (Demo 02) - Identity detection and pattern analysis
 - Single agent with access to both systems
-- Customer support use case
+- Real-world investigation scenario
 
 ---
 

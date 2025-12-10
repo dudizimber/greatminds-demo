@@ -4,10 +4,10 @@ version: '3.8'
 services:
   falkordb:
     image: falkordb/falkordb:latest
-    container_name: hospital-kg-db
+    container_name: identity-detection-kg-db
     ports:
-      - "6379:6379"
-      - "3000:3000"
+      - "6380:6379"  # Using 6380 to avoid conflict with demo-01
+      - "7301:3000"  # Using 7301 to avoid conflict with demo-01
     volumes:
       - falkordb-data:/data
     restart: unless-stopped

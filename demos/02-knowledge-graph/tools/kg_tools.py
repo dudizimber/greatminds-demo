@@ -7,21 +7,21 @@ Two-step approach:
 """
 from typing import Optional, Dict, Any
 from agents import function_tool
-from knowledge_graph import HospitalKnowledgeGraph
+from knowledge_graph import IdentityKnowledgeGraph
 
 
 # Global instance (set by server)
-kg_instance: Optional[HospitalKnowledgeGraph] = None
+kg_instance: Optional[IdentityKnowledgeGraph] = None
 
 
 @function_tool
 def get_ontology_schema() -> str:
     """
-    Get the hospital knowledge graph ontology schema.
+    Get the identity detection knowledge graph ontology schema.
     
     This schema describes the graph structure including:
-    - Node types (Procedure, StaffRole, Room, Equipment)
-    - Relationship types (DEPENDS_ON, REQUIRES_STAFF, REQUIRES_ROOM, REQUIRES_EQUIPMENT)
+    - Node types (Profile, Email, Username, IP, Platform, Signal, Cluster)
+    - Relationship types (USES_EMAIL, SHARES_IP, APPEARS_ON, FLAGGED_AS, BELONGS_TO, CONNECTED_TO)
     - Available entities and their IDs
     - Example Cypher queries
     
@@ -48,7 +48,7 @@ def get_ontology_schema() -> str:
 @function_tool
 def execute_cypher_query(cypher_query: str) -> str:
     """
-    Execute a Cypher query against the hospital knowledge graph.
+    Execute a Cypher query against the identity detection knowledge graph.
     
     Use this AFTER getting the ontology schema and generating a valid Cypher query.
     The query should follow the graph structure defined in the ontology.
@@ -60,9 +60,9 @@ def execute_cypher_query(cypher_query: str) -> str:
         Query results as formatted string
     
     Examples:
-        - Find dependencies: MATCH (p:Procedure {id: "Surgery"})-[:DEPENDS_ON]->(prereq:Procedure) RETURN prereq.name
-        - Find requirements: MATCH (p:Procedure {id: "CTScan"})-[:REQUIRES_STAFF]->(staff:StaffRole) RETURN staff.name
-        - Find impact: MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: "OR"}) RETURN p.name
+        - Find shared emails: MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile) WHERE p1.id < p2.id RETURN p1.display_name, p2.display_name, e.id
+        - Find signals: MATCH (p:Profile {id: 'profile_001'})-[:FLAGGED_AS]->(s:Signal) RETURN s.type, s.severity
+        - Find coordinated profiles: MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile), (p1)-[:SHARES_IP]->(ip:IP)<-[:SHARES_IP]-(p2) WHERE p1.id < p2.id RETURN p1.display_name, p2.display_name
     """
     print(f"🔧 [TOOL] execute_cypher_query() called")
     print(f"   📝 Query: {cypher_query}")

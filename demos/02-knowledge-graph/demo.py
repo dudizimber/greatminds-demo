@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Interactive CLI client for Knowledge Graph Demo
-Query hospital procedures using structured knowledge
+Interactive CLI client for Identity Detection Demo
+Analyze suspicious digital identities using graph-based reasoning
 """
 import requests
 import sys
@@ -87,9 +87,9 @@ class KnowledgeGraphClient:
 def print_banner():
     """Print welcome banner"""
     print("\n" + "="*70)
-    print("🏥 Hospital Knowledge Graph - Interactive CLI")
+    print("🔍 Identity Detection Knowledge Graph - Interactive CLI")
     print("="*70)
-    print("Query hospital procedures using structured knowledge graph")
+    print("Analyze suspicious digital identities using graph-based reasoning")
     print("-"*70)
     print("Commands:")
     print("  /help     - Show this help message")
@@ -103,12 +103,14 @@ def print_banner():
 def print_examples():
     """Print example questions"""
     print("\n📚 Example Questions:")
-    print("  • What must happen before surgery?")
-    print("  • What does a CT scan require?")
-    print("  • What staff is needed for post-operative care?")
-    print("  • What will be blocked if the operating room is unavailable?")
-    print("  • List all procedures")
-    print("  • Which procedures need a CT room?")
+    print("  • Which profiles share the same email address?")
+    print("  • Show me profiles using disposable emails")
+    print("  • What suspicious signals does profile_001 have?")
+    print("  • Find coordinated profiles that share both email and IP")
+    print("  • Show me all profiles in cluster_alpha and explain why they're risky")
+    print("  • Which profiles are using VPNs and flagged for coordinated posting?")
+    print("  • List all high-risk profiles with multiple suspicious signals")
+    print("  • Why does profile_001 look suspicious?")
     print()
 
 

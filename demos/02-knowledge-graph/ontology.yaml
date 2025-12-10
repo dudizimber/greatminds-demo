@@ -1,225 +1,449 @@
-# Hospital Domain Ontology
-# Defines the knowledge graph structure for medical procedures
+# Identity Detection Ontology
+# Defines the knowledge graph structure for detecting suspicious digital identities
 
 # Node Types
 node_types:
-  - name: Procedure
-    description: Medical procedures and operations
+  - name: Profile
+    description: User profiles across different platforms
     properties:
       - name: id
         type: string
         description: Unique identifier
-      - name: name
+      - name: display_name
         type: string
-        description: Human-readable name
-      - name: duration
+        description: Display name of the profile
+      - name: created_date
+        type: string
+        description: Account creation date
+      - name: post_count
         type: integer
-        description: Duration in minutes
-      - name: priority
-        type: string
-        description: Priority level (High, Critical, etc.)
+        description: Number of posts made
+      - name: risk_score
+        type: float
+        description: Calculated risk score (0-100)
   
-  - name: StaffRole
-    description: Hospital staff positions
+  - name: Email
+    description: Email addresses used by profiles
     properties:
       - name: id
         type: string
-        description: Unique identifier
-      - name: name
+        description: Unique identifier (email address)
+      - name: domain
         type: string
-        description: Role name
+        description: Email domain
+      - name: disposable
+        type: boolean
+        description: Whether it's a disposable email service
   
-  - name: Room
-    description: Hospital rooms and facilities
+  - name: Username
+    description: Usernames across platforms
     properties:
       - name: id
         type: string
-        description: Unique identifier
-      - name: name
+        description: Username
+      - name: pattern
         type: string
-        description: Room name
+        description: Pattern type (random, sequential, etc.)
   
-  - name: Equipment
-    description: Medical equipment
+  - name: IP
+    description: IP addresses used to access platforms
     properties:
       - name: id
         type: string
-        description: Unique identifier
+        description: IP address
+      - name: country
+        type: string
+        description: Country of origin
+      - name: is_vpn
+        type: boolean
+        description: Whether it's a VPN or proxy
+  
+  - name: Platform
+    description: Social media or online platforms
+    properties:
+      - name: id
+        type: string
+        description: Platform identifier
       - name: name
         type: string
-        description: Equipment name
+        description: Platform name
+  
+  - name: Signal
+    description: Suspicious behavior signals
+    properties:
+      - name: id
+        type: string
+        description: Signal identifier
+      - name: type
+        type: string
+        description: Signal type (behavior, timing, content)
+      - name: severity
+        type: string
+        description: Severity level (Low, Medium, High, Critical)
+  
+  - name: Cluster
+    description: Groups of related suspicious profiles
+    properties:
+      - name: id
+        type: string
+        description: Cluster identifier
+      - name: name
+        type: string
+        description: Cluster name
+      - name: size
+        type: integer
+        description: Number of profiles in cluster
+      - name: risk_level
+        type: string
+        description: Overall risk level (Low, Medium, High, Critical)
 
 # Relationship Types
 relationship_types:
-  - name: DEPENDS_ON
-    source: Procedure
-    target: Procedure
-    description: Indicates that a procedure must be completed before another can start
+  - name: USES_EMAIL
+    source: Profile
+    target: Email
+    description: Profile is associated with an email address
   
-  - name: REQUIRES_STAFF
-    source: Procedure
-    target: StaffRole
-    description: Indicates required staff roles for a procedure
+  - name: USES_USERNAME
+    source: Profile
+    target: Username
+    description: Profile uses a specific username
   
-  - name: REQUIRES_ROOM
-    source: Procedure
-    target: Room
-    description: Indicates required room/facility for a procedure
+  - name: SHARES_IP
+    source: Profile
+    target: IP
+    description: Profile has accessed from this IP address
   
-  - name: REQUIRES_EQUIPMENT
-    source: Procedure
-    target: Equipment
-    description: Indicates required equipment for a procedure
+  - name: APPEARS_ON
+    source: Profile
+    target: Platform
+    description: Profile exists on this platform
+  
+  - name: FLAGGED_AS
+    source: Profile
+    target: Signal
+    description: Profile exhibits this suspicious signal
+  
+  - name: BELONGS_TO
+    source: Profile
+    target: Cluster
+    description: Profile belongs to this cluster of related accounts
+  
+  - name: CONNECTED_TO
+    source: Profile
+    target: Profile
+    description: Profiles are connected through behavior or shared resources
 
 # Entities
 entities:
-  procedures:
-    - id: PreOpAssessment
-      name: Pre-operative Assessment
-      duration: 30
-      priority: High
+  profiles:
+    - id: profile_001
+      display_name: john_smith_2024
+      created_date: "2024-11-15"
+      post_count: 342
+      risk_score: 85.5
     
-    - id: BloodWork
-      name: Blood Work
-      duration: 15
-      priority: High
+    - id: profile_002
+      display_name: john_smith_2025
+      created_date: "2024-11-16"
+      post_count: 338
+      risk_score: 87.2
     
-    - id: CTScan
-      name: CT Scan
-      duration: 45
-      priority: High
+    - id: profile_003
+      display_name: mike_johnson
+      created_date: "2024-10-20"
+      post_count: 89
+      risk_score: 45.0
     
-    - id: Surgery
-      name: Surgery
-      duration: 180
-      priority: Critical
+    - id: profile_004
+      display_name: user_x8492
+      created_date: "2024-11-15"
+      post_count: 315
+      risk_score: 82.0
     
-    - id: PostOpCare
-      name: Post-operative Care
-      duration: 120
-      priority: Critical
+    - id: profile_005
+      display_name: sarah_wilson
+      created_date: "2023-08-12"
+      post_count: 1523
+      risk_score: 12.0
+    
+    - id: profile_006
+      display_name: bot_hunter_99
+      created_date: "2024-11-17"
+      post_count: 298
+      risk_score: 88.5
   
-  staff_roles:
-    - id: Surgeon
-      name: Surgeon
+  emails:
+    - id: tempmail001@tempmail.com
+      domain: tempmail.com
+      disposable: true
     
-    - id: Anesthesiologist
-      name: Anesthesiologist
+    - id: random8492@guerrillamail.com
+      domain: guerrillamail.com
+      disposable: true
     
-    - id: Nurse
-      name: Nurse
+    - id: mike.johnson@gmail.com
+      domain: gmail.com
+      disposable: false
     
-    - id: Radiologist
-      name: Radiologist
-    
-    - id: LabTech
-      name: Lab Technician
+    - id: sarah.wilson@outlook.com
+      domain: outlook.com
+      disposable: false
   
-  rooms:
-    - id: OR
-      name: Operating Room
+  usernames:
+    - id: john_smith_2024
+      pattern: sequential
     
-    - id: CTRoom
-      name: CT Room
+    - id: john_smith_2025
+      pattern: sequential
     
-    - id: ICU
-      name: Intensive Care Unit
+    - id: user_x8492
+      pattern: random
     
-    - id: LabRoom
-      name: Laboratory
+    - id: mike_johnson
+      pattern: normal
+    
+    - id: sarah_wilson
+      pattern: normal
+    
+    - id: bot_hunter_99
+      pattern: sequential
   
-  equipment:
-    - id: CTScanner
-      name: CT Scanner
+  ips:
+    - id: 185.220.101.45
+      country: Netherlands
+      is_vpn: true
     
-    - id: SurgicalTools
-      name: Surgical Tools
+    - id: 185.220.101.46
+      country: Netherlands
+      is_vpn: true
     
-    - id: Monitors
-      name: Patient Monitors
+    - id: 192.168.1.100
+      country: USA
+      is_vpn: false
+    
+    - id: 203.0.113.25
+      country: Singapore
+      is_vpn: true
+  
+  platforms:
+    - id: twitter
+      name: Twitter/X
+    
+    - id: reddit
+      name: Reddit
+    
+    - id: facebook
+      name: Facebook
+  
+  signals:
+    - id: rapid_account_creation
+      type: behavior
+      severity: High
+    
+    - id: coordinated_posting
+      type: behavior
+      severity: Critical
+    
+    - id: disposable_email_usage
+      type: behavior
+      severity: Medium
+    
+    - id: vpn_access
+      type: behavior
+      severity: Medium
+    
+    - id: similar_content_patterns
+      type: content
+      severity: High
+    
+    - id: abnormal_post_frequency
+      type: timing
+      severity: High
+  
+  clusters:
+    - id: cluster_alpha
+      name: Coordinated Network Alpha
+      size: 3
+      risk_level: Critical
+    
+    - id: cluster_beta
+      name: Isolated Suspicious Activity
+      size: 1
+      risk_level: Medium
 
 # Relationships
 relationships:
-  dependencies:
-    - source: Surgery
-      target: PreOpAssessment
+  uses_email:
+    - profile: profile_001
+      email: tempmail001@tempmail.com
     
-    - source: Surgery
-      target: BloodWork
+    - profile: profile_002
+      email: tempmail001@tempmail.com
     
-    - source: Surgery
-      target: CTScan
+    - profile: profile_003
+      email: mike.johnson@gmail.com
     
-    - source: PostOpCare
-      target: Surgery
+    - profile: profile_004
+      email: random8492@guerrillamail.com
+    
+    - profile: profile_005
+      email: sarah.wilson@outlook.com
+    
+    - profile: profile_006
+      email: random8492@guerrillamail.com
   
-  staff_requirements:
-    - procedure: PreOpAssessment
-      staff: Nurse
+  uses_username:
+    - profile: profile_001
+      username: john_smith_2024
     
-    - procedure: BloodWork
-      staff: LabTech
+    - profile: profile_002
+      username: john_smith_2025
     
-    - procedure: CTScan
-      staff: Radiologist
+    - profile: profile_003
+      username: mike_johnson
     
-    - procedure: CTScan
-      staff: Nurse
+    - profile: profile_004
+      username: user_x8492
     
-    - procedure: Surgery
-      staff: Surgeon
+    - profile: profile_005
+      username: sarah_wilson
     
-    - procedure: Surgery
-      staff: Anesthesiologist
-    
-    - procedure: Surgery
-      staff: Nurse
-    
-    - procedure: PostOpCare
-      staff: Nurse
+    - profile: profile_006
+      username: bot_hunter_99
   
-  room_requirements:
-    - procedure: BloodWork
-      room: LabRoom
+  shares_ip:
+    - profile: profile_001
+      ip: 185.220.101.45
     
-    - procedure: CTScan
-      room: CTRoom
+    - profile: profile_002
+      ip: 185.220.101.45
     
-    - procedure: Surgery
-      room: OR
+    - profile: profile_004
+      ip: 185.220.101.46
     
-    - procedure: PostOpCare
-      room: ICU
+    - profile: profile_003
+      ip: 192.168.1.100
+    
+    - profile: profile_005
+      ip: 192.168.1.100
+    
+    - profile: profile_006
+      ip: 203.0.113.25
   
-  equipment_requirements:
-    - procedure: CTScan
-      equipment: CTScanner
+  appears_on:
+    - profile: profile_001
+      platform: twitter
     
-    - procedure: Surgery
-      equipment: SurgicalTools
+    - profile: profile_002
+      platform: twitter
     
-    - procedure: Surgery
-      equipment: Monitors
+    - profile: profile_003
+      platform: reddit
     
-    - procedure: PostOpCare
-      equipment: Monitors
+    - profile: profile_004
+      platform: reddit
+    
+    - profile: profile_005
+      platform: facebook
+    
+    - profile: profile_006
+      platform: twitter
+  
+  flagged_as:
+    - profile: profile_001
+      signal: rapid_account_creation
+    
+    - profile: profile_001
+      signal: coordinated_posting
+    
+    - profile: profile_001
+      signal: disposable_email_usage
+    
+    - profile: profile_001
+      signal: vpn_access
+    
+    - profile: profile_002
+      signal: rapid_account_creation
+    
+    - profile: profile_002
+      signal: coordinated_posting
+    
+    - profile: profile_002
+      signal: disposable_email_usage
+    
+    - profile: profile_002
+      signal: vpn_access
+    
+    - profile: profile_003
+      signal: vpn_access
+    
+    - profile: profile_004
+      signal: coordinated_posting
+    
+    - profile: profile_004
+      signal: disposable_email_usage
+    
+    - profile: profile_004
+      signal: abnormal_post_frequency
+    
+    - profile: profile_006
+      signal: coordinated_posting
+    
+    - profile: profile_006
+      signal: similar_content_patterns
+    
+    - profile: profile_006
+      signal: abnormal_post_frequency
+  
+  belongs_to:
+    - profile: profile_001
+      cluster: cluster_alpha
+    
+    - profile: profile_002
+      cluster: cluster_alpha
+    
+    - profile: profile_004
+      cluster: cluster_alpha
+    
+    - profile: profile_006
+      cluster: cluster_beta
+  
+  connected_to:
+    - source: profile_001
+      target: profile_002
+    
+    - source: profile_001
+      target: profile_004
+    
+    - source: profile_002
+      target: profile_004
 
 # Example Queries
 example_queries:
-  - description: Find all dependencies for a procedure
-    cypher: "MATCH (p:Procedure {id: 'Surgery'})-[:DEPENDS_ON]->(prereq:Procedure) RETURN prereq.name"
+  - description: Find profiles sharing the same email address
+    cypher: "MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile) WHERE p1.id < p2.id RETURN p1.display_name, p2.display_name, e.id"
   
-  - description: Find all staff required for a procedure
-    cypher: "MATCH (p:Procedure {id: 'Surgery'})-[:REQUIRES_STAFF]->(staff:StaffRole) RETURN staff.name"
+  - description: Find profiles sharing the same IP address
+    cypher: "MATCH (p1:Profile)-[:SHARES_IP]->(ip:IP)<-[:SHARES_IP]-(p2:Profile) WHERE p1.id < p2.id RETURN p1.display_name, p2.display_name, ip.id, ip.is_vpn"
   
-  - description: Find all procedures that require a specific room
-    cypher: "MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: 'OR'}) RETURN p.name"
+  - description: Find all suspicious signals for a profile
+    cypher: "MATCH (p:Profile {id: 'profile_001'})-[:FLAGGED_AS]->(s:Signal) RETURN s.type, s.severity"
   
-  - description: Find all procedures blocked if a room is unavailable (direct)
-    cypher: "MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: 'OR'}) RETURN p.name"
+  - description: Find profiles in a specific cluster with their risk scores
+    cypher: "MATCH (p:Profile)-[:BELONGS_TO]->(c:Cluster {id: 'cluster_alpha'}) RETURN p.display_name, p.risk_score ORDER BY p.risk_score DESC"
   
-  - description: Find all procedures blocked if a room is unavailable (cascade)
-    cypher: "MATCH (p:Procedure)-[:REQUIRES_ROOM]->(r:Room {id: 'OR'}) WITH p MATCH (dep:Procedure)-[:DEPENDS_ON*]->(p) RETURN DISTINCT dep.name"
+  - description: Find profiles using disposable emails
+    cypher: "MATCH (p:Profile)-[:USES_EMAIL]->(e:Email {disposable: true}) RETURN p.display_name, e.id"
   
-  - description: List all procedures with their priority
-    cypher: "MATCH (p:Procedure) RETURN p.name, p.priority ORDER BY p.priority DESC"
+  - description: Find coordinated profiles (share email AND IP)
+    cypher: "MATCH (p1:Profile)-[:USES_EMAIL]->(e:Email)<-[:USES_EMAIL]-(p2:Profile), (p1)-[:SHARES_IP]->(ip:IP)<-[:SHARES_IP]-(p2) WHERE p1.id < p2.id RETURN p1.display_name, p2.display_name, e.id, ip.id"
+  
+  - description: Find profiles with VPN access flagged for coordinated posting
+    cypher: "MATCH (p:Profile)-[:SHARES_IP]->(ip:IP {is_vpn: true}), (p)-[:FLAGGED_AS]->(s:Signal {id: 'coordinated_posting'}) RETURN p.display_name, ip.id, p.risk_score"
+  
+  - description: Find all profiles connected to a suspicious profile
+    cypher: "MATCH (p:Profile {id: 'profile_001'})-[:CONNECTED_TO*1..2]-(connected:Profile) RETURN DISTINCT connected.display_name, connected.risk_score"
+  
+  - description: List high-risk profiles with multiple suspicious signals
+    cypher: "MATCH (p:Profile)-[:FLAGGED_AS]->(s:Signal) WITH p, COUNT(s) as signal_count WHERE signal_count >= 3 RETURN p.display_name, p.risk_score, signal_count ORDER BY p.risk_score DESC"

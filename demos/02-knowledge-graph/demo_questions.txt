@@ -1,0 +1,37 @@
+# Demo Questions for Identity Detection Knowledge Graph
+
+## Basic Pattern Detection
+1. Which profiles share the same email address?
+2. Show me profiles using disposable emails
+3. Which profiles are accessing from VPN addresses?
+
+## Suspicious Signal Analysis
+4. What suspicious signals does profile_001 have?
+5. List all high-risk profiles with multiple suspicious signals
+6. Show me profiles flagged for coordinated posting
+
+## Coordination Detection
+7. Find coordinated profiles that share both email and IP
+8. Which profiles created accounts within 24 hours of each other?
+9. Show me profiles that share resources AND have similar usernames
+
+## Cluster Analysis
+10. Show me all profiles in cluster_alpha and explain why they're risky
+11. What's the average risk score for profiles in each cluster?
+12. How many profiles are connected to profile_001?
+
+## Advanced Reasoning
+13. Why does profile_001 look suspicious?
+14. Explain the connection between profile_001 and profile_002
+15. What patterns suggest these are bot accounts rather than legitimate users?
+16. If I remove the graph and only had isolated profile data, what would I miss?
+
+## Cross-Entity Analysis
+17. Show me all profiles using the same VPN IP address
+18. Which email domains are most commonly used by high-risk profiles?
+19. Find profiles that appear on multiple platforms with coordinated behavior
+
+## Impact Questions (Testing Graph Value)
+20. How does the knowledge graph help detect patterns that keyword search would miss?
+21. What relationships between entities reveal coordination?
+22. Demonstrate a query that requires graph traversal (can't be done with simple keyword matching)
